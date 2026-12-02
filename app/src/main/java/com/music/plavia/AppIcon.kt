@@ -3,8 +3,12 @@ package com.music.plavia
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Resources
+import android.util.TypedValue
+import androidx.annotation.DrawableRes
 import com.music.plavia.data.AppIconCatalog
 import com.music.plavia.data.TrackLog
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * The home-screen icon choices. Each is an `<activity-alias>` in the manifest
@@ -81,4 +85,44 @@ enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val p
             TrackLog.d("AppIcon", "launcher alias ${before.alias} -> ${after.alias}")
         }
     }
+}
+
+/**
+ * Same gate as Compose's `painterResource` (`PainterResources.android.kt`).
+ *
+ * A raster file is loaded as a bitmap. An XML file is loaded only when its
+ * root element is `<vector>`. Anything else — the Darkify preview is a
+ * `<layer-list>` — throws
+ * `IllegalArgumentException: Only VectorDrawables and rasterized asset types
+ * are supported ex. PNG, JPG, WEBP`
+ * while the settings row is composing, which closes the app.
+ *
+ * [resourcePath] is [TypedValue.string] (the resource file name). [xmlRoot]
+ * is the first start tag, and is ignored for non-XML paths.
+ */
+internal fun painterResourceCanLoad(resourcePath: String?, xmlRoot: String?): Boolean {
+    if (resourcePath.isNullOrEmpty()) return false
+    if (!resourcePath.endsWith(".xml")) return true
+    return xmlRoot == "vector"
+}
+
+/** Whether [id] can be passed to `painterResource` without that throw. */
+internal fun Resources.painterResourceCanLoad(@DrawableRes id: Int): Boolean {
+    val value = TypedValue()
+    getValue(id, value, true)
+    val path = value.string?.toString()
+    if (path.isNullOrEmpty() || !path.endsWith(".xml")) {
+        return painterResourceCanLoad(path, xmlRoot = null)
+    }
+    val parser = getXml(id)
+    val root = try {
+        var event = parser.eventType
+        while (event != XmlPullParser.START_TAG && event != XmlPullParser.END_DOCUMENT) {
+            event = parser.next()
+        }
+        if (event == XmlPullParser.START_TAG) parser.name else null
+    } finally {
+        parser.close()
+    }
+    return painterResourceCanLoad(path, root)
 }

@@ -132,6 +132,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.plavia.AppIcon
+import com.music.plavia.painterResourceCanLoad
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -1503,7 +1504,7 @@ fun SettingsScreen(
                 if (!hide && !syncedLyrics) AppSettings.setSyncedLyrics(true)
             }
             val hideLyricsTitle = stringResource(R.string.hide_lyrics_preview)
-            row(hideLyricsTitle, "lyrics", "hide", "synced", "translation", "lrclib", "musixmatch") {
+            row(hideLyricsTitle, "lyrics", "hide", "preview", "synced", "translation", "lrclib") {
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideLyricsTitle,
@@ -1537,7 +1538,7 @@ fun SettingsScreen(
                     )
                 }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-                row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
+                row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(
                         icon = SfIcons.Language,
                         title = lyricsSourcesTitle,
@@ -2011,13 +2012,19 @@ fun SettingsScreen(
                         ) {
                             // A glass foreground holds the finished icon in its own shape on the
                             // central 72 of 108 dp: scaled 1.5× it fills the tile as designed.
-                            // Only the default goes through an adaptive mask.
+                            // painterResource only accepts a raster file or a <vector>. Darkify's
+                            // preview is a layer-list, and that throw
+                            // (IllegalArgumentException, PainterResources.android.kt) is what
+                            // closed the app the moment Varios composed this row. ImageView
+                            // already draws that drawable — the same path as an icon with no preview.
                             val preview = option.previewRes
-                            if (preview == null) {
+                            val painterSafe = remember(preview) {
+                                preview != null && context.resources.painterResourceCanLoad(preview)
+                            }
+                            if (preview == null || !painterSafe) {
                                 AndroidView(
-                                    factory = { ctx ->
-                                        android.widget.ImageView(ctx).apply { setImageResource(option.iconRes) }
-                                    },
+                                    factory = { ctx -> android.widget.ImageView(ctx) },
+                                    update = { view -> view.setImageResource(preview ?: option.iconRes) },
                                     modifier = Modifier
                                         .size(68.dp)
                                         .clip(RoundedCornerShape(22.dp)),

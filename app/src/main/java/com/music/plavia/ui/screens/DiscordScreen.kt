@@ -54,6 +54,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.plavia.R
+import com.music.plavia.auth.clearDiscordWebSession
 import com.music.plavia.data.NerdStats
 import com.music.plavia.data.discord.DiscordRPC
 import com.music.plavia.data.discord.SuperProperties
@@ -388,7 +389,10 @@ fun DiscordScreen(
             SettingsGroup {
                 DestructiveRow(
                     label = stringResource(R.string.disconnect),
-                    onClick = { AppSettings.clearDiscordAccount() },
+                    onClick = {
+                        AppSettings.clearDiscordAccount()
+                        clearDiscordWebSession()
+                    },
                 )
             }
         }
