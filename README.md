@@ -97,9 +97,11 @@ Plavia is a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by Ku
 <h1><a id="download"></a>Download</h1>
 
 <a href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+<a href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.21" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/ios/cozy.svg" alt="Download for iOS" height="55"/></a>
 
-Grab the latest signed APK from the [Releases](https://github.com/bsolutionrd/Plavia/releases) page — the universal APK works on any Android device; the split APKs are smaller builds for each CPU. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+**Android:** grab the latest signed APK from the [Releases](https://github.com/bsolutionrd/Plavia/releases) page — the universal APK works on any Android device; the split APKs are smaller builds for each CPU. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
+**iOS:** grab the unsigned `.ipa` from the [Plavia iOS 1.21](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.21) release and install it by sideloading with your own certificate (AltStore, SideStore or similar). Requires iOS 16 or later.
 
 </div>
 
