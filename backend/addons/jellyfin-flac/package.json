@@ -1,0 +1,14 @@
+{
+  "name": "plavia-jellyfin-flac",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plavia addon that streams original audio from a Jellyfin server.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
