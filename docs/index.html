@@ -194,6 +194,35 @@
   .step p{color:var(--ink-2);font-size:.9rem;margin:0}
   .step code{font-family:var(--mono);font-size:.82em;color:#ffc79a}
 
+  .dl-badges{display:flex;gap:.7rem;flex-wrap:wrap;margin:1.4rem 0 1.8rem}
+  .dl-badge{
+    display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;
+    color:#fff;font-family:var(--font-d);font-weight:700;font-size:.98rem;
+    padding:.8rem 1.5rem;border-radius:999px;min-height:3.1rem;
+    background:var(--grad);box-shadow:0 14px 34px rgba(255,80,10,.35),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .dl-badge.ios{background:var(--glass-2);border:1px solid var(--stroke);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .dl-badge:hover{filter:brightness(1.08)}
+  .platforms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+  .platform{
+    background:rgba(0,0,0,.32);border:1px solid var(--stroke-soft);border-radius:var(--radius);
+    padding:1.6rem 1.2rem 1.3rem;text-align:center;overflow:hidden;
+  }
+  .phone{
+    width:min(210px,62vw);margin:0 auto;aspect-ratio:738/1600;
+    border-radius:34px;border:3px solid rgba(255,255,255,.22);
+    box-shadow:0 24px 50px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.04);
+    overflow:hidden;background:#000;
+    animation:phone-float 6s ease-in-out infinite;
+  }
+  .platform.iphone .phone{animation-delay:-3s}
+  .platform:hover .phone{animation-play-state:paused}
+  .phone img{width:100%;height:100%;object-fit:cover;display:block}
+  @keyframes phone-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+  @media (prefers-reduced-motion:reduce){.phone{animation:none}}
+  .platform .plabel{font-family:var(--font-d);font-weight:800;font-size:1.15rem;margin:1.1rem 0 .35rem}
+  .platform p{color:var(--ink-2);font-size:.92rem;margin:0 auto;max-width:19rem}
+
   .donate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.9rem;margin-top:1.5rem}
   .donate-card{
     display:block;text-decoration:none;color:var(--ink);min-width:0;
@@ -411,35 +440,30 @@
       <div class="panel">
         <div class="sec-head" style="margin-bottom:0">
           <h2 data-i18n="dl_h">Download</h2>
-          <p data-i18n="dl_intro">Plavia is distributed as a signed APK through GitHub Releases — no app store, no waiting for reviews.</p>
+          <p data-i18n="dl_intro">Plavia is distributed through GitHub Releases: a signed APK for Android and an .IPA for iOS — no app store, no waiting for reviews.</p>
         </div>
-        <div class="steps">
-          <div class="step">
-            <span class="num">1</span>
-            <div>
-              <h3 data-i18n="s1_t">Get the APK</h3>
-              <p data-i18n="s1_p">Grab the latest signed APK from the Releases page.</p>
-            </div>
+        <div class="dl-badges">
+          <a class="dl-badge" data-dl-apk href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="dl_android_badge">Available on Android</span>
+          </a>
+          <a class="dl-badge ios" href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="dl_ios_badge">Available on iOS</span>
+          </a>
+        </div>
+        <div class="platforms">
+          <div class="platform android">
+            <div class="phone"><img src="screenshot-android.png" alt="Android" loading="lazy" /></div>
+            <div class="plabel">Android</div>
+            <p data-i18n="dl_android_p">Signed APK from GitHub Releases. Sideloading requires enabling Install unknown apps for whichever app you download it with.</p>
           </div>
-          <div class="step">
-            <span class="num">2</span>
-            <div>
-              <h3 data-i18n="s2_t">Allow the install</h3>
-              <p data-i18n-html="s2_p">Sideloading requires enabling <code>Install unknown apps</code> for whichever app you download it with.</p>
-            </div>
-          </div>
-          <div class="step">
-            <span class="num">3</span>
-            <div>
-              <h3 data-i18n="s3_t">Install &amp; play</h3>
-              <p data-i18n="s3_p">Open the downloaded file, install it, and press play.</p>
-            </div>
+          <div class="platform iphone">
+            <div class="phone"><img src="screenshot-iphone.png" alt="iPhone" loading="lazy" /></div>
+            <div class="plabel">iPhone</div>
+            <p data-i18n="dl_ios_p">Unsigned .IPA from GitHub Releases: install it by sideloading with your own certificate (AltStore, SideStore or similar).</p>
           </div>
         </div>
-        <a class="btn-dl" data-dl-apk href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span data-i18n="dl_btn">Download Plavia</span>
-        </a>
       </div>
     </section>
 
@@ -525,7 +549,7 @@
       o4_p:"The watch app shows what’s playing with play, pause, next and volume — and installs straight from the phone app.",
       o4_path:"Settings → Plavia for Wear OS",
       dl_h:"Download",
-      dl_intro:"Plavia is distributed as a signed APK through GitHub Releases — no app store, no waiting for reviews.",
+      dl_intro:"Plavia is distributed through GitHub Releases: a signed APK for Android and an .IPA for iOS — no app store, no waiting for reviews.",
       s1_t:"Get the APK",
       s1_p:"Grab the latest signed APK from the Releases page.",
       s2_t:"Allow the install",
@@ -533,6 +557,10 @@
       s3_t:"Install & play",
       s3_p:"Open the downloaded file, install it, and press play.",
       dl_btn:"Download Plavia",
+      dl_android_badge:"Available on Android",
+      dl_ios_badge:"Available on iOS",
+      dl_android_p:"Signed APK from GitHub Releases. Sideloading requires enabling Install unknown apps for whichever app you download it with.",
+      dl_ios_p:"Unsigned .IPA from GitHub Releases: install it by sideloading with your own certificate (AltStore, SideStore or similar).",
       donate_h:"Donate",
       donate_p:"<strong style=\"color:var(--ink)\">Plavia is free and always will be.</strong> If it’s earned a spot in your rotation, you can chip in here:",
       donate_card_p:"Sponsor Plavia’s development directly through GitHub.",
@@ -579,7 +607,7 @@
       o4_p:"La app del reloj muestra lo que suena con reproducir, pausar, siguiente y volumen, y se instala directo desde la app del teléfono.",
       o4_path:"Ajustes → Plavia para Wear OS",
       dl_h:"Descargar",
-      dl_intro:"Plavia se distribuye como un APK firmado a través de GitHub Releases: sin tienda de aplicaciones y sin esperar revisiones.",
+      dl_intro:"Plavia se distribuye por GitHub Releases: APK firmado para Android y .IPA para iOS, sin tienda de aplicaciones y sin esperar revisiones.",
       s1_t:"Consigue el APK",
       s1_p:"Descarga el APK firmado más reciente desde la página de Releases.",
       s2_t:"Permite la instalación",
@@ -587,6 +615,10 @@
       s3_t:"Instala y reproduce",
       s3_p:"Abre el archivo descargado, instálalo y dale play.",
       dl_btn:"Descargar Plavia",
+      dl_android_badge:"Disponible en Android",
+      dl_ios_badge:"Disponible en iOS",
+      dl_android_p:"APK firmado desde GitHub Releases. La instalación manual requiere activar Instalar aplicaciones desconocidas en la app con la que lo descargues.",
+      dl_ios_p:".IPA sin firmar desde GitHub Releases: instálala por sideload con tu propio certificado (AltStore, SideStore o similar).",
       donate_h:"Donar",
       donate_p:"<strong style=\"color:var(--ink)\">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:",
       donate_card_p:"Patrocina el desarrollo de Plavia directamente a través de GitHub.",
@@ -633,7 +665,7 @@
       o4_p:"O app do relógio mostra o que está tocando com reproduzir, pausar, próximo e volume — e instala direto pelo app do telefone.",
       o4_path:"Configurações → Plavia para Wear OS",
       dl_h:"Baixar",
-      dl_intro:"O Plavia é distribuído como um APK assinado pelo GitHub Releases — sem loja de aplicativos, sem esperar revisões.",
+      dl_intro:"O Plavia é distribuído pelo GitHub Releases: APK assinado para Android e .IPA para iOS, sem loja de aplicativos e sem esperar revisões.",
       s1_t:"Pegue o APK",
       s1_p:"Baixe o APK assinado mais recente na página de Releases.",
       s2_t:"Permita a instalação",
@@ -641,6 +673,10 @@
       s3_t:"Instale e toque",
       s3_p:"Abra o arquivo baixado, instale e aperte o play.",
       dl_btn:"Baixar Plavia",
+      dl_android_badge:"Disponível em Android",
+      dl_ios_badge:"Disponível em iOS",
+      dl_android_p:"APK assinado pelo GitHub Releases. A instalação manual exige ativar Instalar apps desconhecidos no app usado para baixar.",
+      dl_ios_p:".IPA sem assinatura pelo GitHub Releases: instale por sideload com seu próprio certificado (AltStore, SideStore ou similar).",
       donate_h:"Doar",
       donate_p:"<strong style=\"color:var(--ink)\">O Plavia é gratuito e sempre será.</strong> Se ele conquistou um lugar na sua rotação, você pode contribuir aqui:",
       donate_card_p:"Patrocine o desenvolvimento do Plavia diretamente pelo GitHub.",
@@ -687,7 +723,7 @@
       o4_p:"L’app de la montre affiche ce qui joue avec lecture, pause, suivant et volume — et s’installe directement depuis l’app du téléphone.",
       o4_path:"Réglages → Plavia pour Wear OS",
       dl_h:"Télécharger",
-      dl_intro:"Plavia est distribué sous forme d’APK signé via GitHub Releases — sans boutique d’applications, sans attendre de validation.",
+      dl_intro:"Plavia est distribué via GitHub Releases : APK signé pour Android et .IPA pour iOS, sans boutique d’applications ni attente de validation.",
       s1_t:"Récupérez l’APK",
       s1_p:"Téléchargez le dernier APK signé depuis la page des Releases.",
       s2_t:"Autorisez l’installation",
@@ -695,6 +731,10 @@
       s3_t:"Installez et écoutez",
       s3_p:"Ouvrez le fichier téléchargé, installez-le et appuyez sur lecture.",
       dl_btn:"Télécharger Plavia",
+      dl_android_badge:"Disponible sur Android",
+      dl_ios_badge:"Disponible sur iOS",
+      dl_android_p:"APK signé via GitHub Releases. L’installation manuelle exige d’activer Installer des applis inconnues pour l’application utilisée pour le télécharger.",
+      dl_ios_p:".IPA non signé via GitHub Releases : installez-le par sideload avec votre propre certificat (AltStore, SideStore ou similaire).",
       donate_h:"Faire un don",
       donate_p:"<strong style=\"color:var(--ink)\">Plavia est gratuit et le restera toujours.</strong> S’il a gagné sa place dans votre rotation, vous pouvez contribuer ici :",
       donate_card_p:"Soutenez le développement de Plavia directement via GitHub.",
