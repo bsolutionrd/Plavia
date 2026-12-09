@@ -1,0 +1,13 @@
+# Blueprint for the Internet Archive FLAC addon.
+# rootDir is relative to the Plavia repository root.
+# Render sets PORT. Do not override it.
+# No CONFIG_SECRET: the Archive is public and this service stores nothing.
+services:
+  - type: web
+    name: plavia-internet-archive
+    runtime: node
+    plan: free
+    rootDir: backend/addons/internet-archive
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
