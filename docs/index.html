@@ -1,748 +1,959 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<link rel="icon" type="image/png" href="https://plavia.perezsystems.com/favicon.png" />
-<link rel="apple-touch-icon" href="https://plavia.perezsystems.com/favicon.png" />
-<link rel="preload" as="image" href="https://plavia.perezsystems.com/plavia-icon.png" fetchpriority="high" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="https://plavia.perezsystems.com/favicon.png">
+<link rel="apple-touch-icon" href="https://plavia.perezsystems.com/favicon.png">
+<link rel="preload" as="image" href="https://plavia.perezsystems.com/plavia-logo.png" fetchpriority="high">
 <title>Plavia — Play Everywhere</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#000000;
-    --bg-2:#0a0708;
-    --ink:#f5f2f0;
-    --ink-2:#c9c2bd;
-    --ink-3:#948b85;
-    --red:#f02318;
-    --orange:#ff7d0a;
-    --grad:linear-gradient(120deg,#ff2b1d 0%,#ff5e0a 55%,#ff8a00 100%);
-    --glass:rgba(255,255,255,.055);
-    --glass-2:rgba(255,255,255,.09);
-    --stroke:rgba(255,255,255,.13);
-    --stroke-soft:rgba(255,255,255,.08);
-    --radius:22px;
-    --font-d:"Sora",system-ui,sans-serif;
-    --font-b:"Manrope",system-ui,sans-serif;
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --bg:#070708; --panel:#111113; --panel2:#17171a; --line:#26262b;
+    --text:#f5f3f1; --muted:#a7a29c; --red:#f0232e; --orange:#ff6a1a;
+    --green:#3ddc84; --radius:20px;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{
-    margin:0;background:var(--bg);color:var(--ink);
-    font-family:var(--font-b);font-size:16px;line-height:1.6;
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     -webkit-font-smoothing:antialiased;
   }
-  img{max-width:100%}
-  a{color:#ffab6b}
-  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
-  :focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:6px}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 
-  /* ---------- Preview chrome: view tabs ---------- */
-  .chrome{
-    position:sticky;top:0;z-index:60;
-    display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;
-    padding:.55rem clamp(.8rem,3vw,1.6rem);
-    background:rgba(5,3,4,.72);
-    -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
-    border-bottom:1px solid var(--stroke-soft);
+  /* ---------- Hero ---------- */
+  .hero{position:relative;overflow:hidden;padding:44px 0 8px}
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(560px 380px at 82% 8%, rgba(240,35,46,.20), transparent 65%),
+      radial-gradient(520px 420px at 8% 90%, rgba(255,106,26,.12), transparent 65%);
   }
-  .chrome .brand-mini{display:flex;align-items:center;gap:.5rem;font-family:var(--font-d);font-weight:700;font-size:.95rem;color:var(--ink);margin-right:.4rem}
-  .chrome .brand-mini img{width:26px;height:26px;border-radius:7px}
-  .viewtabs{display:flex;gap:.35rem;background:rgba(255,255,255,.06);border:1px solid var(--stroke-soft);border-radius:999px;padding:.25rem}
-  .viewtabs button{
-    appearance:none;border:0;cursor:pointer;background:transparent;color:var(--ink-2);
-    font-family:var(--font-b);font-weight:700;font-size:.86rem;
-    padding:.42rem 1rem;border-radius:999px;min-height:2.25rem;
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+  .brand{display:flex;align-items:center;gap:14px}
+  .disc{
+    width:56px;height:56px;flex:0 0 auto;border-radius:50%;position:relative;
+    background:conic-gradient(from 210deg,var(--red),var(--orange),#ffb03a,var(--red));
+    display:grid;place-items:center;
+    box-shadow:0 0 0 3px #1c1c1f,0 10px 28px rgba(240,35,46,.35);
   }
-  .viewtabs button[aria-selected="true"]{background:var(--grad);color:#fff;box-shadow:0 4px 18px rgba(255,80,10,.35)}
-  .chrome .dest{margin-left:auto;font-size:.8rem;color:var(--ink-3);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  @media (max-width:640px){.chrome .dest{display:none}}
+  .disc::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px dashed rgba(255,106,26,.55);animation:spinRing 16s linear infinite}
+  @keyframes spinRing{to{transform:rotate(360deg)}}
+  .disc svg{width:22px;height:22px;fill:#fff;margin-left:3px}
+  .wordmark{font-size:34px;font-weight:900;letter-spacing:.04em;line-height:1}
+  .wordmark small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.34em;color:var(--orange);margin-top:5px}
+  h1{font-size:clamp(38px,6vw,62px);line-height:1.02;font-weight:900;letter-spacing:-.02em;margin:30px 0 16px}
+  h1 .grad{background:linear-gradient(92deg,var(--red),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:18px;line-height:1.55;color:var(--muted);margin:0 0 28px;max-width:34em}
+  .lede strong{color:var(--text)}
 
-  /* ---------- Site (GitHub Pages preview) ---------- */
-  .site{position:relative;overflow:hidden;background:
-    radial-gradient(900px 480px at 85% -120px,rgba(255,90,10,.20),transparent 60%),
-    radial-gradient(760px 420px at -10% 240px,rgba(240,35,24,.14),transparent 60%),
-    var(--bg)}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 clamp(1rem,4vw,2rem)}
-
-  .sitenav{
-    display:flex;align-items:center;gap:1rem;flex-wrap:wrap;
-    margin:1.1rem auto 0;max-width:1120px;
-    padding:.55rem .6rem .55rem 1rem;
-    margin-left:clamp(1rem,4vw,2rem);margin-right:clamp(1rem,4vw,2rem);
-    background:var(--glass);border:1px solid var(--stroke);border-radius:999px;
-    -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.45);
+  .badges{display:flex;flex-wrap:wrap;gap:12px}
+  .badge{
+    display:flex;align-items:center;gap:12px;text-decoration:none;
+    background:#000;border:1px solid #3a3a40;border-radius:14px;
+    padding:10px 18px 10px 14px;min-height:60px;
+    transition:border-color .18s ease,transform .18s ease;
   }
-  @media (min-width:1180px){.sitenav{margin-left:auto;margin-right:auto}}
-  .sitenav .sn-brand{display:flex;align-items:center;gap:.55rem;font-family:var(--font-d);font-weight:800;font-size:1.05rem;color:var(--ink);text-decoration:none}
-  .sitenav .sn-brand img{width:30px;height:30px;border-radius:8px}
-  .sitenav nav{display:flex;gap:.2rem;margin-left:auto;flex-wrap:wrap}
-  .sitenav nav a{color:var(--ink-2);text-decoration:none;font-weight:600;font-size:.9rem;padding:.5rem .8rem;border-radius:999px;display:inline-flex;align-items:center;min-height:2.25rem}
-  .sitenav nav a:hover{color:var(--ink);background:rgba(255,255,255,.07)}
-  .btn-gh{
-    display:inline-flex;align-items:center;gap:.45rem;text-decoration:none;
-    color:#fff;font-weight:700;font-size:.9rem;padding:.5rem 1rem;border-radius:999px;
-    background:rgba(255,255,255,.1);border:1px solid var(--stroke);min-height:2.5rem;
-  }
-  .btn-gh:hover{background:rgba(255,255,255,.16)}
-  .lang-picker{display:inline-flex;align-items:center;gap:.4rem;color:var(--ink-2);background:rgba(255,255,255,.06);border:1px solid var(--stroke-soft);border-radius:999px;padding:.28rem .5rem .28rem .7rem;flex:none}
-  .lang-picker svg{flex:none}
-  .lang-picker select{
-    appearance:none;-webkit-appearance:none;background-color:transparent;border:0;color:var(--ink);
-    font-family:var(--font-b);font-weight:700;font-size:.88rem;cursor:pointer;min-height:2rem;
-    padding:0 1.05rem 0 0;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23c9c2bd' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");
-    background-repeat:no-repeat;background-position:right center;
-  }
-  .lang-picker select option{background:#171214;color:#f5f2f0}
-  footer.site-foot .lang-picker{margin:.2rem auto 1.1rem}
-
-  .hero{text-align:center;padding:clamp(3rem,8vw,5.5rem) 0 clamp(2.6rem,6vw,4rem)}
-  .hero .icon{
-    width:clamp(120px,26vw,168px);height:auto;margin:0 auto 1.4rem;display:block;
-    border-radius:23%;
-    filter:drop-shadow(0 22px 44px rgba(255,70,10,.38));
-  }
-  .hero h1{
-    font-family:var(--font-d);font-weight:800;letter-spacing:-.02em;
-    font-size:clamp(2.9rem,9vw,4.6rem);line-height:1.02;margin:0;
-  }
-  .hero .tagline{
-    font-family:var(--font-d);font-weight:700;font-size:clamp(1.35rem,4.4vw,2rem);
-    margin:.65rem 0 0;
-    background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .hero .sub{color:var(--ink-2);font-size:clamp(1rem,2.6vw,1.2rem);margin:.7rem auto 0;max-width:34rem;font-weight:500}
-  .hero .cta{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:2rem}
-  .btn-dl{
-    display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;
-    background:var(--grad);color:#fff;font-family:var(--font-d);font-weight:700;font-size:1.02rem;
-    padding:.85rem 1.9rem;border-radius:999px;min-height:3.2rem;
-    box-shadow:0 14px 34px rgba(255,80,10,.4),inset 0 1px 0 rgba(255,255,255,.35);
-  }
-  .btn-dl:hover{filter:brightness(1.07)}
-  .btn-glass{
-    display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;
-    color:var(--ink);font-weight:700;font-size:1.02rem;padding:.85rem 1.7rem;border-radius:999px;min-height:3.2rem;
-    background:var(--glass-2);border:1px solid var(--stroke);
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
-  }
-  .btn-glass:hover{background:rgba(255,255,255,.14)}
-  .hero .logo-wide{width:min(520px,86vw);height:auto;margin:2.6rem auto 0;display:block;opacity:.96}
-
-  section.block{padding:clamp(2.4rem,6vw,4rem) 0}
-  .sec-head{max-width:44rem;margin-bottom:1.8rem}
-  .sec-head h2{font-family:var(--font-d);font-weight:800;font-size:clamp(1.7rem,4.6vw,2.4rem);letter-spacing:-.015em;margin:0 0 .5rem}
-  .sec-head p{color:var(--ink-2);margin:0;font-size:1.02rem}
-
-  .feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:.9rem}
-  .feat{
-    background:var(--glass);border:1px solid var(--stroke-soft);border-radius:var(--radius);
-    padding:1.25rem 1.2rem;
-    -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
-  }
-  .feat .fic{
-    width:44px;height:44px;border-radius:13px;display:grid;place-items:center;margin-bottom:.8rem;
-    background:linear-gradient(140deg,rgba(255,43,29,.28),rgba(255,138,0,.22));
-    border:1px solid rgba(255,140,60,.35);color:#ffb37a;
-  }
-  .feat h3{font-family:var(--font-d);font-size:1.02rem;font-weight:700;margin:0 0 .35rem}
-  .feat p{color:var(--ink-2);font-size:.92rem;margin:0;line-height:1.55}
-
-  .only{
-    border-radius:28px;padding:clamp(1.4rem,4vw,2.2rem);
-    background:linear-gradient(160deg,rgba(255,43,29,.13),rgba(255,138,0,.07) 55%,rgba(255,255,255,.03));
-    border:1px solid rgba(255,130,50,.32);
-    -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(0,0,0,.4);
-  }
-  .only h2{font-family:var(--font-d);font-weight:800;font-size:clamp(1.6rem,4.4vw,2.2rem);margin:0 0 .4rem;letter-spacing:-.015em}
-  .only .only-sub{color:var(--ink-2);margin:0 0 1.6rem}
-  .only-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.9rem}
-  .only-card{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:1.2rem}
-  .only-card h3{font-family:var(--font-d);font-size:1.05rem;margin:0 0 .45rem;display:flex;align-items:center;gap:.55rem}
-  .only-card h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--grad);flex:none;box-shadow:0 0 12px rgba(255,110,20,.8)}
-  .only-card p{color:var(--ink-2);font-size:.93rem;margin:0}
-  .path{
-    display:inline-block;font-family:var(--mono);font-size:.8rem;color:#ffc79a;
-    background:rgba(255,120,30,.12);border:1px solid rgba(255,140,60,.3);
-    padding:.14rem .55rem;border-radius:8px;margin-top:.6rem;
-  }
-
-  .panel{
-    background:var(--glass);border:1px solid var(--stroke);border-radius:28px;
-    padding:clamp(1.5rem,4.5vw,2.4rem);
-    -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px rgba(0,0,0,.4);
-  }
-  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1.4rem 0 1.8rem}
-  .step{display:flex;gap:.85rem}
-  .step .num{
-    flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
-    font-family:var(--font-d);font-weight:800;font-size:.95rem;color:#fff;background:var(--grad);
-    box-shadow:0 6px 16px rgba(255,80,10,.35);
-  }
-  .step h3{font-family:var(--font-d);font-size:.98rem;margin:.25rem 0 .3rem}
-  .step p{color:var(--ink-2);font-size:.9rem;margin:0}
-  .step code{font-family:var(--mono);font-size:.82em;color:#ffc79a}
-
-  .dl-badges{display:flex;gap:.7rem;flex-wrap:wrap;margin:1.4rem 0 1.8rem}
-  .dl-badge{
-    display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;
-    color:#fff;font-family:var(--font-d);font-weight:700;font-size:.98rem;
-    padding:.8rem 1.5rem;border-radius:999px;min-height:3.1rem;
-    background:var(--grad);box-shadow:0 14px 34px rgba(255,80,10,.35),inset 0 1px 0 rgba(255,255,255,.35);
-  }
-  .dl-badge.ios{background:var(--glass-2);border:1px solid var(--stroke);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
-  .dl-badge:hover{filter:brightness(1.08)}
-  .platforms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
-  .platform{
-    background:rgba(0,0,0,.32);border:1px solid var(--stroke-soft);border-radius:var(--radius);
-    padding:1.6rem 1.2rem 1.3rem;text-align:center;overflow:hidden;
-  }
+  .badge:hover{border-color:#6b6b73;transform:translateY(-1px)}
+  .badge svg{width:30px;height:30px;flex:0 0 auto}
+  .badge .over{display:block;font-size:11.5px;font-weight:600;color:#cfccc8;line-height:1.2}
+  .badge .name{display:block;font-size:21px;font-weight:800;line-height:1.15}
+  .badge .name.android{color:var(--green)}
+  .badge .name.ios{color:#fff}
+  /* ---------- Phone mockups ---------- */
+  .phones{display:flex;justify-content:center;gap:22px;align-items:flex-end;padding-top:16px}
+  .phone-col{display:flex;flex-direction:column;align-items:center;gap:14px}
   .phone{
-    width:min(210px,62vw);margin:0 auto;aspect-ratio:738/1600;
-    border-radius:34px;border:3px solid rgba(255,255,255,.22);
-    box-shadow:0 24px 50px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.04);
-    overflow:hidden;background:#000;
-    animation:phone-float 6s ease-in-out infinite;
+    position:relative;width:min(248px,40vw);
+    background:#000;padding:9px;
+    box-shadow:0 30px 60px rgba(0,0,0,.65),0 0 0 1px #333338 inset;
+    animation:floatPhone 6s ease-in-out infinite;
+    will-change:transform;
   }
-  .platform.iphone .phone{animation-delay:-3s}
-  .platform:hover .phone{animation-play-state:paused}
-  .phone img{width:100%;height:100%;object-fit:cover;display:block}
-  @keyframes phone-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-  @media (prefers-reduced-motion:reduce){.phone{animation:none}}
-  .platform .plabel{font-family:var(--font-d);font-weight:800;font-size:1.15rem;margin:1.1rem 0 .35rem}
-  .platform p{color:var(--ink-2);font-size:.92rem;margin:0 auto;max-width:19rem}
+  .phones:hover .phone{animation-play-state:paused}
+  .phone img{width:100%;height:auto;aspect-ratio:738/1600;object-fit:cover;display:block;background:#000}
+  .phone.android{border-radius:30px;border:2px solid #2c2c31;animation-name:floatAndroid}
+  .phone.android img{border-radius:21px}
+  .phone.ios{border-radius:42px;border:2px solid #3d3d44;animation-delay:-3s}
+  .phone.ios img{border-radius:33px}
+  @keyframes floatPhone{
+    0%,100%{transform:translateY(0) rotate(-1deg)}
+    50%{transform:translateY(-14px) rotate(1deg)}
+  }
+  @keyframes floatAndroid{
+    0%,100%{transform:translateY(14px) rotate(1deg)}
+    50%{transform:translateY(0) rotate(-1deg)}
+  }
+  .phone::before,.phone::after{content:"";position:absolute;background:#3a3a41;border-radius:3px}
+  .phone::before{right:-4px;top:22%;width:3px;height:64px}
+  .phone::after{left:-4px;top:19%;width:3px;height:38px;box-shadow:0 48px 0 #3a3a41}
+  .island{
+    position:absolute;top:15px;left:50%;transform:translateX(-50%);
+    width:27%;height:17px;background:#000;border-radius:999px;z-index:2;
+    box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;
+  }
+  .punch{
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    width:10px;height:10px;background:#000;border-radius:50%;z-index:2;
+    box-shadow:0 0 0 2px rgba(255,255,255,.08) inset;
+  }
+  .phone-tag{font-size:15px;font-weight:800;letter-spacing:.02em;text-align:center;margin-top:6px}
+  .phone-tag .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+  .dot-a{background:var(--green)} .dot-i{background:#fff}
 
-  .donate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.9rem;margin-top:1.5rem}
+  /* ---------- Sections ---------- */
+  section{padding:56px 0 8px}
+  h2{font-size:clamp(27px,4vw,38px);font-weight:900;letter-spacing:-.015em;margin:0 0 10px}
+  .sub{color:var(--muted);font-size:16.5px;line-height:1.55;margin:0 0 26px;max-width:44em}
+
+  .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .dl{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;display:flex;flex-direction:column;
+  }
+  .dl-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .dl-head svg{width:34px;height:34px}
+  .dl-head h3{margin:0;font-size:24px;font-weight:900}
+  .dl .dl-sub{font-size:14px;font-weight:700;color:var(--orange)}
+  .dl p{color:var(--muted);line-height:1.55;font-size:15.5px;margin:12px 0 0}
+  .files{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+  .files li{
+    display:flex;justify-content:space-between;gap:14px;align-items:baseline;
+    padding:11px 2px;border-top:1px solid var(--line);font-size:15px;font-weight:600;
+  }
+  .files li span{color:var(--muted);font-size:13.5px;font-weight:600;text-align:right}
+  .files li .rec{color:var(--green)}
+  .steps{margin:18px 0 0;padding:0;list-style:none;counter-reset:paso;display:grid;gap:10px}
+  .steps li{counter-increment:paso;display:flex;gap:12px;color:var(--muted);font-size:15px;line-height:1.5}
+  .steps li::before{
+    content:counter(paso);flex:0 0 auto;width:26px;height:26px;border-radius:50%;
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px;
+  }
+  .steps b{color:var(--text)}
+  .btn{
+    margin-top:auto;padding-top:24px;
+  }
+  .btn a{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    min-height:54px;border-radius:14px;text-decoration:none;
+    font-size:16.5px;font-weight:800;padding:14px 20px;text-align:center;
+  }
+  .btn a svg{width:20px;height:20px;fill:currentColor;flex:0 0 auto}
+  .btn .primary{background:linear-gradient(92deg,var(--red),var(--orange));color:#fff}
+  .btn .ghost{background:#fff;color:#000}
+
+  /* ---------- Update notice ---------- */
+  .upd-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
+  .toggle{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin-bottom:22px}
+  .toggle button{
+    appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;
+    font:inherit;font-size:15px;font-weight:800;padding:11px 22px;border-radius:999px;min-height:44px;
+  }
+  .toggle button[aria-pressed="true"]{background:#fff;color:#000}
+  .upd-copy{color:var(--muted);font-size:16.5px;line-height:1.6;margin:0}
+  .upd-copy b{color:var(--text)}
+  .alert{
+    background:rgba(28,28,32,.92);border:1px solid #34343b;border-radius:26px;
+    padding:22px;box-shadow:0 24px 50px rgba(0,0,0,.5);max-width:420px;margin:0 auto;width:100%;
+  }
+  .alert-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .alert .disc{width:40px;height:40px}
+  .alert .disc::after{display:none}
+  .alert .disc svg{width:16px;height:16px}
+  .alert-app{font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  .alert h3{margin:0 0 8px;font-size:20px;font-weight:900}
+  .alert p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+  .alert-actions{display:flex;gap:10px;margin-top:20px}
+  .alert-actions span{
+    flex:1;text-align:center;padding:13px 10px;border-radius:12px;font-weight:800;font-size:15px;
+  }
+  .alert-actions .go{background:linear-gradient(92deg,var(--red),var(--orange));color:#fff}
+  .alert-actions .later{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  [hidden]{display:none !important}
+
+  /* ---------- Funciones ---------- */
+  .funcs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .func{
+    background:var(--panel);border:1px solid var(--line);border-radius:22px;
+    padding:22px;
+  }
+  .func .ico{
+    width:46px;height:46px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(240,35,46,.30),rgba(255,106,26,.16));
+    border:1px solid rgba(255,106,26,.38);color:#ff9a5c;margin-bottom:16px;
+  }
+  .func .ico svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .func h3{margin:0 0 8px;font-size:18px;font-weight:800;line-height:1.3}
+  .func p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+
+  /* ---------- Donar ---------- */
   .donate-card{
-    display:block;text-decoration:none;color:var(--ink);min-width:0;
-    background:var(--glass);border:1px solid var(--stroke-soft);border-radius:var(--radius);padding:1.3rem 1.25rem;
-    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+    display:block;text-decoration:none;background:var(--panel);
+    border:1px solid var(--line);border-radius:24px;padding:26px;
+    transition:border-color .18s ease,transform .18s ease;
   }
-  .donate-card:hover{border-color:rgba(255,140,60,.45)}
-  .donate-card .dk{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#ff9e57}
-  .donate-card .dv{font-family:var(--font-d);font-weight:700;font-size:1.2rem;margin:.35rem 0 .3rem;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}
-  .donate-card p{color:var(--ink-2);font-size:.9rem;margin:0}
+  .donate-card:hover{border-color:rgba(255,106,26,.6);transform:translateY(-1px)}
+  .donate-card .kicker{font-size:12.5px;font-weight:800;letter-spacing:.22em;color:var(--orange);text-transform:uppercase}
+  .donate-card .url{display:block;font-size:clamp(20px,3.4vw,26px);font-weight:900;margin:8px 0 6px;overflow-wrap:anywhere}
+  .donate-card .desc{color:var(--muted);font-size:15.5px;line-height:1.55}
 
-  footer.site-foot{border-top:1px solid var(--stroke-soft);margin-top:1rem;padding:2.2rem 0 2.8rem;text-align:center}
-  footer.site-foot .flogo{width:44px;height:44px;border-radius:11px;margin-bottom:.7rem}
-  footer.site-foot p{color:var(--ink-3);font-size:.88rem;margin:.3rem auto;max-width:40rem}
-  footer.site-foot a{color:var(--ink-2)}
-  footer.site-foot .credit{font-size:.8rem}
+  /* ---------- Footer ---------- */
+  footer{margin-top:72px;border-top:1px solid var(--line);padding:44px 0 44px;color:var(--muted);font-size:14.5px;line-height:1.65;text-align:center}
+  footer .disc{width:46px;height:46px;margin:0 auto 22px}
+  footer .disc svg{width:18px;height:18px}
+  .lang{
+    display:inline-flex;align-items:center;gap:9px;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:11px 20px;
+    color:var(--text);font-weight:700;font-size:15px;
+  }
+  .lang svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .lang select{
+    appearance:none;-webkit-appearance:none;background:transparent;border:0;
+    color:inherit;font:inherit;cursor:pointer;padding:4px 2px;min-height:24px;
+  }
+  .lang select:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:6px}
+  .lang select option{background:#17171a;color:var(--text)}
+  .lang .chev{width:15px;height:15px}
   .gpl{
-    display:inline-block;margin-bottom:.8rem;font-family:var(--mono);font-size:.78rem;color:#ffc79a;
-    border:1px solid rgba(255,140,60,.35);background:rgba(255,120,30,.1);padding:.3rem .8rem;border-radius:999px;
+    display:block;width:fit-content;margin:20px auto 22px;
+    border:1px solid rgba(255,106,26,.45);border-radius:999px;padding:8px 18px;
+    color:#ffb03a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
+  }
+  footer p{margin:4px 0}
+  footer .credits b{color:var(--text);font-weight:700}
+  footer .links{margin-top:16px}
+  footer a{color:var(--text);font-weight:700;text-decoration:none;padding:6px 2px;display:inline-block}
+
+  @media (max-width:960px){
+    .funcs{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:860px){
+    .hero{padding-top:30px}
+    .hero-grid{grid-template-columns:1fr;gap:40px}
+    .phones{gap:16px}
+    .phone{width:min(210px,42vw)}
+    .dl-grid,.upd-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .funcs{grid-template-columns:1fr}
+    .func{padding:20px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .badge,.donate-card{transition:none}
+    .phone,.disc::after{animation:none}
+    .phone.android{transform:translateY(14px)}
   }
 
-  /* ---------- Documents ---------- */
-  .docs{display:none;padding:1.4rem 0 3.5rem}
-  .docs.on{display:block}
-  .site.off{display:none}
-  .doc-tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1.1rem}
-  .doc-tabs button{
-    appearance:none;cursor:pointer;font-family:var(--mono);font-size:.85rem;
-    color:var(--ink-2);background:var(--glass);border:1px solid var(--stroke-soft);
-    padding:.55rem 1rem;border-radius:999px;min-height:2.5rem;
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  }
-  .doc-tabs button[aria-selected="true"]{color:#fff;background:var(--grad);border-color:transparent;font-weight:700}
-  .doc-tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
-  .doc-tools .fname{font-family:var(--mono);font-size:.85rem;color:var(--ink-3)}
-  .raw-toggle{
-    appearance:none;cursor:pointer;margin-left:auto;
-    font-family:var(--font-b);font-weight:700;font-size:.85rem;color:var(--ink);
-    background:rgba(255,255,255,.08);border:1px solid var(--stroke);border-radius:999px;
-    padding:.5rem 1rem;min-height:2.5rem;
-  }
-  .doc-card{
-    background:#0d0b0c;border:1px solid var(--stroke-soft);border-radius:24px;
-    padding:clamp(1.3rem,4.5vw,2.8rem);
-    box-shadow:0 24px 60px rgba(0,0,0,.5);
-  }
-  .raw{
-    display:none;margin:0;white-space:pre-wrap;word-break:break-word;
-    font-family:var(--mono);font-size:.8rem;line-height:1.65;color:#d8d2cd;
-  }
-  .raw.on{display:block}
-  .md{color:#e8e2dd;font-size:.98rem;line-height:1.75;overflow-wrap:break-word}
-  .md.off{display:none}
-  .md h1{font-family:var(--font-d);font-size:1.9rem;font-weight:800;letter-spacing:-.015em;margin:1.6em 0 .6em;padding-bottom:.35em;border-bottom:1px solid var(--stroke-soft)}
-  .md h1:first-child{margin-top:0}
-  .md h2{font-family:var(--font-d);font-size:1.35rem;font-weight:700;margin:1.5em 0 .5em}
-  .md h3{font-family:var(--font-d);font-size:1.12rem;font-weight:700;margin:1.4em 0 .45em}
-  .md h4{font-family:var(--font-d);font-size:1rem;font-weight:700;margin:1.3em 0 .4em}
-  .md p{margin:.7em 0}
-  .md ul,.md ol{margin:.6em 0;padding-left:1.5em}
-  .md li{margin:.32em 0}
-  .md li::marker{color:#ff8a3c}
-  .md a{color:#ffab6b;text-decoration:underline;text-underline-offset:3px}
-  .md code{font-family:var(--mono);font-size:.86em;background:rgba(255,140,60,.13);border:1px solid rgba(255,140,60,.22);padding:.1em .4em;border-radius:6px;color:#ffd9b8}
-  .md pre{background:#050304;border:1px solid var(--stroke-soft);border-radius:14px;padding:1rem 1.1rem;overflow-x:auto;margin:1em 0}
-  .md pre code{background:none;border:0;padding:0;color:#e8e2dd;font-size:.85rem;line-height:1.6}
-  .md blockquote{margin:1em 0;padding:.4em 1.1em;border-left:3px solid var(--orange);background:rgba(255,120,30,.06);border-radius:0 12px 12px 0;color:var(--ink-2)}
-  .md hr{border:0;border-top:1px solid var(--stroke-soft);margin:2em 0}
-  .md .center{text-align:center}
-  .md .badge-row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:1rem 0}
-  .md .badge{
-    font-family:var(--mono);font-size:.75rem;font-weight:700;color:#ffc79a;text-decoration:none;
-    border:1px solid rgba(255,140,60,.4);background:rgba(255,120,30,.1);padding:.35rem .8rem;border-radius:8px;
-  }
-  .md .doc-icon{width:150px;height:150px;border-radius:23%}
-  .md .doc-logo-wide{width:min(560px,100%);height:auto;border-radius:16px}
-  .md .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 2.2rem}
-  @media (max-width:760px){.md .cols{grid-template-columns:1fr}}
-  .md .anchor-nav{font-weight:600}
-  @media (max-width:640px){
-    .sitenav{flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:26px;padding:.9rem .9rem;row-gap:.6rem}
-    .sitenav .sn-brand{justify-content:center}
-    .sitenav nav{margin-left:0;width:100%;align-items:center;justify-content:center}
-    .sitenav nav a{padding:.5rem .6rem}
-    .sitenav .btn-gh{margin-left:0}
-    .donate-card .dv{font-size:1.02rem}
-  }
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  .brand-logo{width:min(330px,82vw);height:auto;display:block}
+  .alert-icon{width:40px;height:40px;border-radius:10px;display:block;flex:0 0 auto}
+  footer .footer-icon{width:46px;height:46px;border-radius:12px;display:block;margin:0 auto 22px}
 </style>
 </head>
 <body>
 
-
-<!-- ==================== WEB ==================== -->
-<div class="site" id="view-site">
-  <div class="wrap">
-    <div class="sitenav">
-      <a class="sn-brand" href="#top"><img src="https://plavia.perezsystems.com/plavia-icon.png" alt="Plavia icon" /> Plavia</a>
-      <nav>
-        <a href="#features" data-i18n="nav_features">Features</a>
-        <a href="#download" data-i18n="nav_download">Download</a>
-        <a href="#donate" data-i18n="nav_donate">Donate</a>
-        <a class="btn-gh" href="https://github.com/bsolutionrd/Plavia" target="_blank" rel="noopener noreferrer">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-          GitHub
-        </a>
-      </nav>
-    </div>
-  </div>
-
-  <header class="hero wrap" id="top">
-    <img class="icon" src="https://plavia.perezsystems.com/plavia-icon.png" alt="Plavia app icon — red to orange disc with a white play button" />
-    <h1>Plavia</h1>
-    <p class="tagline">Play Everywhere</p>
-    <p class="sub" data-i18n="hero_sub">Aesthetic YouTube Music Client</p>
-    <div class="cta">
-      <a class="btn-dl" data-dl-apk href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span data-i18n="hero_download">Download</span>
-      </a>
-      <a class="btn-glass" href="https://github.com/bsolutionrd/Plavia" target="_blank" rel="noopener noreferrer"><span data-i18n="hero_github">View on GitHub</span></a>
-    </div>
-    <img class="logo-wide" src="https://plavia.perezsystems.com/plavia-logo.png" alt="Plavia logo" />
-  </header>
-
-  <main class="wrap">
-    <section class="block" id="features">
-      <div class="sec-head">
-        <h2 data-i18n="features_h">Features</h2>
-        <p data-i18n="features_intro">Search, browse and play everything on YouTube Music — wrapped in a fast, glassy interface with serious audio underneath.</p>
-      </div>
-      <div class="feat-grid">
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></div>
-          <h3 data-i18n="f1_t">Search, explore &amp; play</h3>
-          <p data-i18n="f1_p">Search, browse and play anything available on YouTube Music, with a local music library alongside it.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg></div>
-          <h3 data-i18n="f2_t">Hi-Res lossless audio</h3>
-          <p data-i18n="f2_p">Lossless Hi-Res playback, with codec, bit depth and sample rate stats right on the now-playing screen.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div>
-          <h3 data-i18n="f3_t">Gapless with crossfade</h3>
-          <p data-i18n="f3_p">Gapless playback with true crossfade, adjustable from 0 to 12 seconds, plus skip silence and speed control.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></div>
-          <h3 data-i18n="f4_t">Automix</h3>
-          <p data-i18n="f4_p">DJ-style transitions with beat-matching and tempo-stretching, so the music never really stops.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
-          <h3 data-i18n="f5_t">Offline downloads</h3>
-          <p data-i18n="f5_p">Save tracks with embedded metadata and keep listening with no connection at all.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/><path d="M9 21h6"/><path d="M12 3v18"/><path d="M5 11h2M11 11h2M17 11h2M5 15h2M17 15h2"/></svg></div>
-          <h3 data-i18n="f6_t">Word-by-word lyrics</h3>
-          <p data-i18n="f6_p">Synced lyrics with word and syllable-level highlighting, and an Apple-like lyrics animation.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></div>
-          <h3 data-i18n="f7_t">Sign in with Google</h3>
-          <p data-i18n="f7_p">Sign in with your Google account for personalized content, your library and your recommendations.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 10.5c2.7-.8 5.5-.5 8 .7M8.2 13.4c2.2-.6 4.4-.3 6.4.7M8.4 16.1c1.8-.4 3.5-.2 5 .6"/></svg></div>
-          <h3 data-i18n="f8_t">Spotify</h3>
-          <p data-i18n="f8_p">Connect your Spotify account to play your playlists and Liked Songs inside Plavia.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
-          <h3 data-i18n="f9_t">Discord Rich Presence</h3>
-          <p data-i18n="f9_p">Show the live track, artist, album and progress on your Discord profile.</p>
-        </article>
-        <article class="feat">
-          <div class="fic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg></div>
-          <h3 data-i18n="f10_t">Scrobbling</h3>
-          <p data-i18n="f10_p">Scrobble everything you play to Last.fm and ListenBrainz.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="only-h">
-      <div class="only">
-        <h2 id="only-h" data-i18n="only_h">Only in Plavia</h2>
-        <p class="only-sub" data-i18n="only_sub">The things you won&rsquo;t find in the original.</p>
-        <div class="only-grid">
-          <article class="only-card">
-            <h3><span class="dot"></span><span data-i18n="o1_t">Play without VPN</span></h3>
-            <p data-i18n="o1_p">Keep listening even with a VPN active: playback binds to the direct network (Wi-Fi or mobile data) instead of the VPN, so the stream is not refused.</p>
-            <span class="path" data-i18n="o1_path">Settings &rarr; Playback &rarr; Play without VPN</span>
-          </article>
-          <article class="only-card">
-            <h3><span class="dot"></span><span data-i18n="o2_t">Local premieres first</span></h3>
-            <p data-i18n="o2_p">Home opens with premieres from your country, then worldwide premieres — new music from home, first.</p>
-          </article>
-          <article class="only-card">
-            <h3><span class="dot"></span><span data-i18n="o3_t">Liquid Glass throughout</span></h3>
-            <p data-i18n="o3_p">Frosted-glass bars, mini player, cards and sheets across the whole app, with the audio output selector right in the player.</p>
-          </article>
-          <article class="only-card">
-            <h3><span class="dot"></span><span data-i18n="o4_t">Wear OS companion</span></h3>
-            <p data-i18n="o4_p">The watch app shows what&rsquo;s playing with play, pause, next and volume — and installs straight from the phone app.</p>
-            <span class="path" data-i18n="o4_path">Settings &rarr; Plavia for Wear OS</span>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" id="download">
-      <div class="panel">
-        <div class="sec-head" style="margin-bottom:0">
-          <h2 data-i18n="dl_h">Download</h2>
-          <p data-i18n="dl_intro">Plavia is distributed through GitHub Releases: a signed APK for Android and an .IPA for iOS — no app store, no waiting for reviews.</p>
-        </div>
-        <div class="dl-badges">
-          <a class="dl-badge" data-dl-apk href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-i18n="dl_android_badge">Available on Android</span>
-          </a>
-          <a class="dl-badge ios" href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22" target="_blank" rel="noopener noreferrer">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-i18n="dl_ios_badge">Available on iOS</span>
-          </a>
-        </div>
-        <div class="platforms">
-          <div class="platform android">
-            <div class="phone"><img src="screenshot-android.png" alt="Android" loading="lazy" /></div>
-            <div class="plabel">Android</div>
-            <p data-i18n="dl_android_p">Signed APK from GitHub Releases. Sideloading requires enabling Install unknown apps for whichever app you download it with.</p>
-          </div>
-          <div class="platform iphone">
-            <div class="phone"><img src="screenshot-iphone.png" alt="iPhone" loading="lazy" /></div>
-            <div class="plabel">iPhone</div>
-            <p data-i18n="dl_ios_p">Unsigned .IPA from GitHub Releases: install it by sideloading with your own certificate (AltStore, SideStore or similar).</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="block" id="donate">
-      <div class="sec-head" style="margin-bottom:0">
-        <h2 data-i18n="donate_h">Donate</h2>
-        <p data-i18n-html="donate_p"><strong style="color:var(--ink)">Plavia is free and always will be.</strong> If it&rsquo;s earned a spot in your rotation, you can chip in here:</p>
-      </div>
-      <div class="donate-grid">
-        <a class="donate-card" href="https://github.com/sponsors/bsolutionrd" target="_blank" rel="noopener noreferrer">
-          <span class="dk">GitHub Sponsors</span>
-          <div class="dv">github.com/sponsors/bsolutionrd</div>
-          <p data-i18n="donate_card_p">Sponsor Plavia&rsquo;s development directly through GitHub.</p>
-        </a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-foot">
-    <div class="wrap">
-      <img class="flogo" src="https://plavia.perezsystems.com/plavia-icon.png" alt="" />
-      <div>
-        <div class="lang-picker">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <select id="lang-select" aria-label="Language">
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="pt">Português</option>
-            <option value="fr">Français</option>
-          </select>
-        </div>
-      </div>
-      <div><span class="gpl">GNU General Public License v3.0 · GPLv3</span></div>
-<p data-i18n-html="foot_fork">Forked from <a href="https://github.com/kushagrasinghx/BitChord" target="_blank" rel="noopener noreferrer">BitChord</a> by Kushagra Singh</p>
-      <p class="credit" data-i18n-html="foot_credit">Developed by <a href="https://perezsystems.com" target="_blank" rel="noopener noreferrer">Perez Systems</a> and <a href="https://blacksolution.com.do" target="_blank" rel="noopener noreferrer">Black Solution</a></p>
-      <p data-i18n="foot_affil">Not affiliated with, endorsed by, or connected to YouTube or Google.</p>
-    </div>
-  </footer>
+<div id="view-site" class="site">
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="brand">
+        <img class="brand-logo" src="plavia-logo.png" alt="Plavia — Play Everywhere" width="2736" height="912">
 </div>
 
-<!-- ==================== DOCUMENTOS ==================== -->
+      <h1 data-i18n-html="hero_title_html">Tu música,<br>en <span class="grad">Android</span> y<br>en <span class="grad">iPhone</span>.</h1>
+      <p class="lede" data-i18n-html="hero_lede_html">Plavia ya está disponible en las dos plataformas: el <strong>APK para Android</strong> y ahora también la <strong>.IPA para iOS</strong>, directo desde GitHub.</p>
 
+      <div class="badges">
+        <a class="badge" data-platform="android" href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener" aria-label="Disponible en Android — descargar Plavia para Android desde GitHub" data-i18n-aria="badge_android_aria" data-dl-apk="">
+          <svg viewbox="0 0 24 24" fill="#3ddc84" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.66 11.66 0 0 0-9.84 0L5.22 5.92a.38.38 0 1 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25Z"></path></svg>
+          <span><span class="over" data-i18n="badge_over">Disponible en</span><span class="name android">Android</span></span>
+        </a>
+        <a class="badge" data-platform="ios" href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22" target="_blank" rel="noopener" aria-label="Disponible en iOS — descargar Plavia para iOS (.IPA) desde GitHub" data-i18n-aria="badge_ios_aria">
+          <svg viewbox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M16.36 12.76c.03 2.89 2.53 3.85 2.56 3.86-.02.07-.4 1.37-1.32 2.71-.8 1.16-1.62 2.31-2.92 2.33-1.28.02-1.69-.75-3.15-.75-1.46 0-1.92.73-3.12.78-1.25.05-2.2-1.25-3-2.4C3.77 17.3 2.5 12.6 4.15 10.2c.82-1.19 2.28-1.89 3.87-1.89 1.21 0 2.35.82 3.09.82.74 0 2.13-1.01 3.59-.86.61.03 2.34.25 3.44 1.85-.09.06-2.05 1.2-2.03 3.64h.25ZM13.9 6.06c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.71-1.15 1.84-1 2.93 1.06.08 2.14-.54 2.8-1.34Z"></path></svg>
+          <span><span class="over" data-i18n="badge_over">Disponible en</span><span class="name ios">iOS</span></span>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="phones">
+      <figure class="phone-col" style="margin:0">
+        <div class="phone android">
+          <span class="punch" aria-hidden="true"></span>
+          <img src="screenshot-android.png" alt="Plavia en Android: inicio con «Buenas noches, Luis», tu mezcla del día, estreno local y estreno mundial" width="738" height="1600" data-i18n-alt="shot_android_alt">
+        </div>
+        <figcaption class="phone-tag"><span class="dot dot-a"></span>Android</figcaption>
+      </figure>
+      <figure class="phone-col" style="margin:0">
+        <div class="phone ios">
+          <span class="island" aria-hidden="true"></span>
+          <img src="screenshot-iphone.png" alt="Plavia en iPhone: inicio con «Buenas noches, Reilyn», tu mezcla del día y estreno local" width="739" height="1600" data-i18n-alt="shot_iphone_alt">
+        </div>
+        <figcaption class="phone-tag"><span class="dot dot-i"></span>iPhone</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="descargar" aria-labelledby="descargar-t">
+    <h2 id="descargar-t" data-i18n="download_title">Descargar Plavia</h2>
+    <p class="sub" data-i18n="download_sub">Android e iOS viven en GitHub, cada uno en su propia release: la de Android es la principal y la de iOS va aparte, para que ningún aviso de actualización se cruce entre plataformas.</p>
+
+    <div class="dl-grid">
+      <article class="dl">
+        <div class="dl-head">
+          <svg viewbox="0 0 24 24" fill="#3ddc84" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.66 11.66 0 0 0-9.84 0L5.22 5.92a.38.38 0 1 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25Z"></path></svg>
+          <div>
+            <h3>Android</h3>
+            <div class="dl-sub" data-i18n="android_signed">APK firmado</div>
+          </div>
+        </div>
+        <p data-i18n="android_card_p">Cuatro APK en la release. Si no sabes cuál es el de tu teléfono, baja el universal: funciona en cualquier Android.</p>
+        <ul class="files">
+          <li>
+<span class="file-label">Universal</span><span class="rec" data-i18n="file_recommended">Recomendado</span>
+</li>
+          <li>
+<span class="file-label">arm64-v8a</span><span data-i18n="arm64_desc">La mayoría de teléfonos actuales</span>
+</li>
+          <li>
+<span class="file-label">armeabi-v7a</span><span data-i18n="armv7_desc">Teléfonos más viejos</span>
+</li>
+          <li>
+<span class="file-label">x86_64</span><span data-i18n="x86_desc">Emuladores y algunos equipos</span>
+</li>
+        </ul>
+        <ol class="steps">
+          <li><span data-i18n-html="android_step1_html">Descarga el <b>APK</b> desde la release en GitHub.</span></li>
+          <li><span data-i18n-html="android_step2_html">Permite <b>«Instalar apps desconocidas»</b> para la app con la que lo descargaste.</span></li>
+          <li><span data-i18n-html="android_step3_html">Abre el archivo e instala. Las actualizaciones te avisan dentro de Plavia.</span></li>
+        </ol>
+        <div class="btn">
+          <a class="primary" href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener" data-dl-apk="">
+            <svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg>
+            <span data-i18n="download_android_btn">Descargar para Android</span></a>
+        </div>
+      </article>
+
+      <article class="dl">
+        <div class="dl-head">
+          <svg viewbox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M16.36 12.76c.03 2.89 2.53 3.85 2.56 3.86-.02.07-.4 1.37-1.32 2.71-.8 1.16-1.62 2.31-2.92 2.33-1.28.02-1.69-.75-3.15-.75-1.46 0-1.92.73-3.12.78-1.25.05-2.2-1.25-3-2.4C3.77 17.3 2.5 12.6 4.15 10.2c.82-1.19 2.28-1.89 3.87-1.89 1.21 0 2.35.82 3.09.82.74 0 2.13-1.01 3.59-.86.61.03 2.34.25 3.44 1.85-.09.06-2.05 1.2-2.03 3.64h.25ZM13.9 6.06c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.71-1.15 1.84-1 2.93 1.06.08 2.14-.54 2.8-1.34Z"></path></svg>
+          <div>
+            <h3>iOS</h3>
+            <div class="dl-sub">.IPA</div>
+          </div>
+        </div>
+        <p data-i18n="ios_card_p">La .IPA va en su propia release de GitHub, separada de la de Android. No está en la App Store: se instala firmándola con tu método de sideload habitual.</p>
+        <ul class="files">
+          <li>
+<span class="file-label">Plavia (.IPA)</span><span class="rec" data-i18n="file_new">Nuevo</span>
+</li>
+          <li>
+<span class="file-label" data-i18n="ios_release_label">Release de iOS</span><span data-i18n="ios_release_desc">Solo iOS, sin tocar la de Android</span>
+</li>
+        </ul>
+        <ol class="steps">
+          <li><span data-i18n-html="ios_step1_html">Descarga la <b>.IPA</b> desde la release de iOS en GitHub.</span></li>
+          <li><span data-i18n-html="ios_step2_html">Fírmala e instálala con tu herramienta de <b>sideload</b> de siempre.</span></li>
+          <li><span data-i18n-html="ios_step3_html">Cuando haya una actualización, Plavia te avisa y te manda a GitHub a bajarla.</span></li>
+        </ol>
+        <div class="btn">
+          <a class="ghost" href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22" target="_blank" rel="noopener">
+            <svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg>
+            <span data-i18n="download_ios_btn">Descargar .IPA para iOS</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="avisos-t">
+    <div class="upd-grid">
+      <div>
+        <h2 id="avisos-t" data-i18n="update_title">Aviso de actualización</h2>
+        <div class="toggle" role="group" aria-label="Ver el aviso según la plataforma" data-i18n-aria="update_toggle_aria">
+          <button type="button" id="tab-android" aria-pressed="true" aria-label="Aviso en Android" data-i18n-aria="update_android_aria">Android</button>
+          <button type="button" id="tab-ios" aria-pressed="false" aria-label="Aviso en iOS" data-i18n-aria="update_ios_aria">iOS</button>
+        </div>
+        <p class="upd-copy" id="copy-android" data-i18n-html="update_copy_android_html">En <b>Android</b>, Plavia revisa la release principal de GitHub y te avisa dentro de la app. Al aceptar, descarga el APK nuevo y verifica su <b>SHA-256 y tamaño</b> antes de instalarlo.</p>
+        <p class="upd-copy" id="copy-ios" hidden data-i18n-html="update_copy_ios_html">En <b>iOS</b> el aviso será igual, pero como la .IPA no se puede instalar sola, el botón te llevará a la <b>release de iOS en GitHub</b> para descargar la actualización e instalarla con tu método de sideload.</p>
+      </div>
+
+      <div>
+        <div class="alert" id="alert-android" role="img" aria-label="Ejemplo del aviso en Android: Actualización disponible, con botones Descargar e instalar y Ahora no" data-i18n-aria="alert_android_aria">
+          <div class="alert-top">
+            <img class="alert-icon" src="plavia-icon.png" alt="" aria-hidden="true" width="1600" height="1600"><span class="alert-app">Plavia · Android</span>
+          </div>
+          <h3 data-i18n="alert_title">Actualización disponible</h3>
+          <p data-i18n="alert_android_p">La actualización de Plavia ya está en GitHub. Se descarga y se verifica antes de instalar.</p>
+          <div class="alert-actions">
+<span class="later" data-i18n="alert_later">Ahora no</span><span class="go" data-i18n="alert_download_install">Descargar e instalar</span>
+</div>
+        </div>
+
+        <div class="alert" id="alert-ios" hidden role="img" aria-label="Ejemplo del aviso en iOS: Actualización disponible en GitHub, con botones Ir a GitHub y Ahora no" data-i18n-aria="alert_ios_aria">
+          <div class="alert-top">
+            <img class="alert-icon" src="plavia-icon.png" alt="" aria-hidden="true" width="1600" height="1600"><span class="alert-app">Plavia · iOS</span>
+          </div>
+          <h3 data-i18n="alert_title">Actualización disponible</h3>
+          <p data-i18n="alert_ios_p">Hay una actualización de Plavia. Descarga la .IPA desde GitHub para instalarla.</p>
+          <div class="alert-actions">
+<span class="later" data-i18n="alert_later">Ahora no</span><span class="go" data-i18n="alert_go_github">Ir a GitHub</span>
+</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="funciones-t">
+    <h2 id="funciones-t" data-i18n="features_h">Funciones</h2>
+    <p class="sub" data-i18n="features_intro">Busca, explora y reproduce todo YouTube Music, con una interfaz rápida y cristalina y un audio serio por debajo.</p>
+    <div class="funcs">
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.5-4.5"></path></svg></div>
+        <h3 data-i18n="f1_t">Busca, explora y reproduce</h3>
+        <p data-i18n="f1_p">Busca, explora y reproduce todo lo que hay en YouTube Music, junto a tu biblioteca de música local.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M4 10v4"></path><path d="M8 7v10"></path><path d="M12 4v16"></path><path d="M16 7v10"></path><path d="M20 10v4"></path></svg></div>
+        <h3 data-i18n="f2_t">Audio Hi-Res sin pérdida</h3>
+        <p data-i18n="f2_p">Reproducción Hi-Res sin pérdida, con códec, profundidad de bits y frecuencia de muestreo en la pantalla de reproducción.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg></div>
+        <h3 data-i18n="f3_t">Sin cortes y con crossfade</h3>
+        <p data-i18n="f3_p">Reproducción sin cortes con crossfade real, ajustable de 0 a 12 segundos, además de saltar silencios y control de velocidad.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg></div>
+        <h3 data-i18n="f4_t">Automix</h3>
+        <p data-i18n="f4_p">Transiciones estilo DJ con sincronización de ritmo y ajuste de tempo, para que la música nunca se detenga.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M12 3v11"></path><path d="m7 10 5 5 5-5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg></div>
+        <h3 data-i18n="f5_t">Descargas sin conexión</h3>
+        <p data-i18n="f5_p">Guarda canciones con sus metadatos incorporados y sigue escuchando sin conexión.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M5 5h14"></path><path d="M12 5v14"></path><path d="M9 19h6"></path></svg></div>
+        <h3 data-i18n="f6_t">Letras palabra por palabra</h3>
+        <p data-i18n="f6_p">Letras sincronizadas con resaltado por palabra y sílaba, y una animación de letras estilo Apple.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"></path></svg></div>
+        <h3 data-i18n="f7_t">Inicia sesión con Google</h3>
+        <p data-i18n="f7_p">Inicia sesión con tu cuenta de Google para contenido personalizado, tu biblioteca y tus recomendaciones.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M8 10.5c2.7-.8 5.5-.6 8 .7"></path><path d="M8.2 13.2c2.2-.6 4.4-.4 6.4.6"></path><path d="M8.4 15.7c1.7-.5 3.4-.3 5 .5"></path></svg></div>
+        <h3 data-i18n="f8_t">Spotify</h3>
+        <p data-i18n="f8_p">Conecta tu cuenta de Spotify para reproducir tus listas y tus canciones con Me gusta dentro de Plavia.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></div>
+        <h3 data-i18n="f9_t">Discord Rich Presence</h3>
+        <p data-i18n="f9_p">Muestra la canción, el artista, el álbum y el progreso en vivo en tu perfil de Discord.</p>
+      </article>
+      <article class="func">
+        <div class="ico" aria-hidden="true"><svg viewbox="0 0 24 24"><path d="M5 20v-6"></path><path d="M10 20V6"></path><path d="M15 20v-9"></path><path d="M20 20V9"></path></svg></div>
+        <h3 data-i18n="f10_t">Scrobbling</h3>
+        <p data-i18n="f10_p">Registra todo lo que escuchas en Last.fm y ListenBrainz.</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="donar-t">
+    <h2 id="donar-t" data-i18n="donate_h">Donar</h2>
+    <p class="sub" data-i18n-html="donate_intro_html"><strong style="color:var(--text)">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:</p>
+    <a class="donate-card" href="https://github.com/sponsors/bsolutionrd" target="_blank" rel="noopener" aria-label="Donar a Plavia en GitHub Sponsors" data-i18n-aria="donate_aria">
+      <span class="kicker">GitHub Sponsors</span>
+      <span class="url">github.com/sponsors/bsolutionrd</span>
+      <span class="desc" data-i18n="donate_desc">Apoya el desarrollo de Plavia directamente a través de GitHub.</span>
+    </a>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="footer-icon" src="plavia-icon.png" alt="" aria-hidden="true" width="1600" height="1600"><label class="lang">
+      <svg viewbox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.6 3.9 5.7 3.9 9S14.5 18.4 12 21c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"></path></svg>
+      <select id="lang-select" aria-label="Idioma">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+        <option value="fr">Français</option>
+      </select>
+      <svg class="chev" viewbox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+    </label>
+    <span class="gpl">GNU General Public License v3.0 · GPLv3</span>
+    <div class="credits">
+      <p data-i18n-html="footer_fork_html">Fork de <b>BitChord</b>, de Kushagra Singh</p>
+      <p data-i18n-html="footer_developed_html">Desarrollado por <b>Perez Systems</b> y <b>Black Solution</b></p>
+      <p data-i18n="footer_affil">Sin afiliación, respaldo ni conexión con YouTube ni Google.</p>
+    </div>
+    <p class="links">
+      <a href="https://github.com/bsolutionrd/Plavia" target="_blank" rel="noopener">GitHub</a>
+       · 
+      <a href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener" data-i18n="footer_releases">Releases</a>
+    </p>
+  </div>
+</footer>
+
+</div>
 <script>
-/* ---------- Idioma de la web (solo vista Web; los documentos no cambian) ---------- */
 (function(){
   var T = {
-    en: {
-      lang_label:"Language",
-      nav_features:"Features", nav_download:"Download", nav_donate:"Donate",
-      hero_sub:"Aesthetic YouTube Music Client", hero_download:"Download", hero_github:"View on GitHub",
-      features_h:"Features",
-      features_intro:"Search, browse and play everything on YouTube Music — wrapped in a fast, glassy interface with serious audio underneath.",
-      f1_t:"Search, explore & play",
-      f1_p:"Search, browse and play anything available on YouTube Music, with a local music library alongside it.",
-      f2_t:"Hi-Res lossless audio",
-      f2_p:"Lossless Hi-Res playback, with codec, bit depth and sample rate stats right on the now-playing screen.",
-      f3_t:"Gapless with crossfade",
-      f3_p:"Gapless playback with true crossfade, adjustable from 0 to 12 seconds, plus skip silence and speed control.",
-      f4_t:"Automix",
-      f4_p:"DJ-style transitions with beat-matching and tempo-stretching, so the music never really stops.",
-      f5_t:"Offline downloads",
-      f5_p:"Save tracks with embedded metadata and keep listening with no connection at all.",
-      f6_t:"Word-by-word lyrics",
-      f6_p:"Synced lyrics with word and syllable-level highlighting, and an Apple-like lyrics animation.",
-      f7_t:"Sign in with Google",
-      f7_p:"Sign in with your Google account for personalized content, your library and your recommendations.",
-      f8_t:"Spotify",
-      f8_p:"Connect your Spotify account to play your playlists and Liked Songs inside Plavia.",
-      f9_t:"Discord Rich Presence",
-      f9_p:"Show the live track, artist, album and progress on your Discord profile.",
-      f10_t:"Scrobbling",
-      f10_p:"Scrobble everything you play to Last.fm and ListenBrainz.",
-      only_h:"Only in Plavia",
-      only_sub:"The things you won’t find in the original.",
-      o1_t:"Play without VPN",
-      o1_p:"Keep listening even with a VPN active: playback binds to the direct network (Wi-Fi or mobile data) instead of the VPN, so the stream is not refused.",
-      o1_path:"Settings → Playback → Play without VPN",
-      o2_t:"Local premieres first",
-      o2_p:"Home opens with premieres from your country, then worldwide premieres — new music from home, first.",
-      o3_t:"Liquid Glass throughout",
-      o3_p:"Frosted-glass bars, mini player, cards and sheets across the whole app, with the audio output selector right in the player.",
-      o4_t:"Wear OS companion",
-      o4_p:"The watch app shows what’s playing with play, pause, next and volume — and installs straight from the phone app.",
-      o4_path:"Settings → Plavia for Wear OS",
-      dl_h:"Download",
-      dl_intro:"Plavia is distributed through GitHub Releases: a signed APK for Android and an .IPA for iOS — no app store, no waiting for reviews.",
-      s1_t:"Get the APK",
-      s1_p:"Grab the latest signed APK from the Releases page.",
-      s2_t:"Allow the install",
-      s2_p:"Sideloading requires enabling <code>Install unknown apps</code> for whichever app you download it with.",
-      s3_t:"Install & play",
-      s3_p:"Open the downloaded file, install it, and press play.",
-      dl_btn:"Download Plavia",
-      dl_android_badge:"Available on Android",
-      dl_ios_badge:"Available on iOS",
-      dl_android_p:"Signed APK from GitHub Releases. Sideloading requires enabling Install unknown apps for whichever app you download it with.",
-      dl_ios_p:"Unsigned .IPA from GitHub Releases: install it by sideloading with your own certificate (AltStore, SideStore or similar).",
-      donate_h:"Donate",
-      donate_p:"<strong style=\"color:var(--ink)\">Plavia is free and always will be.</strong> If it’s earned a spot in your rotation, you can chip in here:",
-      donate_card_p:"Sponsor Plavia’s development directly through GitHub.",
-      foot_credit:"Developed by <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> and <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
-      foot_fork:"Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
-      foot_affil:"Not affiliated with, endorsed by, or connected to YouTube or Google."
-    },
-    es: {
-      lang_label:"Idioma",
-      nav_features:"Funciones", nav_download:"Descargar", nav_donate:"Donar",
-      hero_sub:"Un cliente de YouTube Music con estilo", hero_download:"Descargar", hero_github:"Ver en GitHub",
-      features_h:"Funciones",
-      features_intro:"Busca, explora y reproduce todo YouTube Music, con una interfaz rápida y cristalina y un audio serio por debajo.",
-      f1_t:"Busca, explora y reproduce",
-      f1_p:"Busca, explora y reproduce todo lo que hay en YouTube Music, junto a tu biblioteca de música local.",
-      f2_t:"Audio Hi-Res sin pérdida",
-      f2_p:"Reproducción Hi-Res sin pérdida, con códec, profundidad de bits y frecuencia de muestreo en la pantalla de reproducción.",
-      f3_t:"Sin cortes y con crossfade",
-      f3_p:"Reproducción sin cortes con crossfade real, ajustable de 0 a 12 segundos, además de saltar silencios y control de velocidad.",
-      f4_t:"Automix",
-      f4_p:"Transiciones estilo DJ con sincronización de ritmo y ajuste de tempo, para que la música nunca se detenga.",
-      f5_t:"Descargas sin conexión",
-      f5_p:"Guarda canciones con sus metadatos incorporados y sigue escuchando sin conexión.",
-      f6_t:"Letras palabra por palabra",
-      f6_p:"Letras sincronizadas con resaltado por palabra y sílaba, y una animación de letras estilo Apple.",
-      f7_t:"Inicia sesión con Google",
-      f7_p:"Inicia sesión con tu cuenta de Google para contenido personalizado, tu biblioteca y tus recomendaciones.",
-      f8_t:"Spotify",
-      f8_p:"Conecta tu cuenta de Spotify para reproducir tus listas y tus canciones con Me gusta dentro de Plavia.",
-      f9_t:"Discord Rich Presence",
-      f9_p:"Muestra la canción, el artista, el álbum y el progreso en vivo en tu perfil de Discord.",
-      f10_t:"Scrobbling",
-      f10_p:"Registra todo lo que escuchas en Last.fm y ListenBrainz.",
-      only_h:"Solo en Plavia",
-      only_sub:"Lo que no encontrarás en el original.",
-      o1_t:"Reproduce sin VPN",
-      o1_p:"Sigue escuchando aunque tengas un VPN activo: la reproducción se conecta a la red directa (Wi-Fi o datos móviles) en vez del VPN, así el stream no es rechazado.",
-      o1_path:"Ajustes → Reproducción → Reproducir sin VPN",
-      o2_t:"Estrenos locales primero",
-      o2_p:"El inicio abre con los estrenos de tu país y luego los mundiales: la música nueva de casa, primero.",
-      o3_t:"Liquid Glass en toda la app",
-      o3_p:"Barras, mini reproductor, tarjetas y paneles de cristal esmerilado en toda la app, con el selector de salida de audio en el reproductor.",
-      o4_t:"Compañero para Wear OS",
-      o4_p:"La app del reloj muestra lo que suena con reproducir, pausar, siguiente y volumen, y se instala directo desde la app del teléfono.",
-      o4_path:"Ajustes → Plavia para Wear OS",
-      dl_h:"Descargar",
-      dl_intro:"Plavia se distribuye por GitHub Releases: APK firmado para Android y .IPA para iOS, sin tienda de aplicaciones y sin esperar revisiones.",
-      s1_t:"Consigue el APK",
-      s1_p:"Descarga el APK firmado más reciente desde la página de Releases.",
-      s2_t:"Permite la instalación",
-      s2_p:"La instalación manual requiere activar <code>Instalar aplicaciones desconocidas</code> en la app con la que lo descargues.",
-      s3_t:"Instala y reproduce",
-      s3_p:"Abre el archivo descargado, instálalo y dale play.",
-      dl_btn:"Descargar Plavia",
-      dl_android_badge:"Disponible en Android",
-      dl_ios_badge:"Disponible en iOS",
-      dl_android_p:"APK firmado desde GitHub Releases. La instalación manual requiere activar Instalar aplicaciones desconocidas en la app con la que lo descargues.",
-      dl_ios_p:".IPA sin firmar desde GitHub Releases: instálala por sideload con tu propio certificado (AltStore, SideStore o similar).",
-      donate_h:"Donar",
-      donate_p:"<strong style=\"color:var(--ink)\">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:",
-      donate_card_p:"Patrocina el desarrollo de Plavia directamente a través de GitHub.",
-      foot_credit:"Desarrollado por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> y <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
-      foot_fork:"Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
-      foot_affil:"Sin afiliación, respaldo ni conexión con YouTube o Google."
-    },
-    pt: {
-      lang_label:"Idioma",
-      nav_features:"Recursos", nav_download:"Baixar", nav_donate:"Doar",
-      hero_sub:"Um cliente do YouTube Music com estilo", hero_download:"Baixar", hero_github:"Ver no GitHub",
-      features_h:"Recursos",
-      features_intro:"Pesquise, explore e reproduza tudo do YouTube Music — com uma interface rápida e translúcida e áudio de verdade por baixo.",
-      f1_t:"Pesquise, explore e reproduza",
-      f1_p:"Pesquise, explore e reproduza tudo o que há no YouTube Music, junto com sua biblioteca de música local.",
-      f2_t:"Áudio Hi-Res sem perdas",
-      f2_p:"Reprodução Hi-Res sem perdas, com codec, profundidade de bits e taxa de amostragem na tela de reprodução.",
-      f3_t:"Sem pausas e com crossfade",
-      f3_p:"Reprodução contínua com crossfade real, ajustável de 0 a 12 segundos, além de pular silêncios e controle de velocidade.",
-      f4_t:"Automix",
-      f4_p:"Transições no estilo DJ com sincronização de ritmo e ajuste de tempo, para a música nunca parar.",
-      f5_t:"Downloads offline",
-      f5_p:"Salve faixas com metadados incorporados e continue ouvindo sem nenhuma conexão.",
-      f6_t:"Letras palavra por palavra",
-      f6_p:"Letras sincronizadas com destaque por palavra e sílaba, e uma animação de letras no estilo Apple.",
-      f7_t:"Entre com o Google",
-      f7_p:"Entre com sua conta do Google para conteúdo personalizado, sua biblioteca e suas recomendações.",
-      f8_t:"Spotify",
-      f8_p:"Conecte sua conta do Spotify para tocar suas playlists e suas Músicas Curtidas dentro do Plavia.",
-      f9_t:"Discord Rich Presence",
-      f9_p:"Mostre a faixa, o artista, o álbum e o progresso ao vivo no seu perfil do Discord.",
-      f10_t:"Scrobbling",
-      f10_p:"Registre tudo o que você toca no Last.fm e no ListenBrainz.",
-      only_h:"Só no Plavia",
-      only_sub:"O que você não encontra no original.",
-      o1_t:"Reproduza sem VPN",
-      o1_p:"Continue ouvindo mesmo com uma VPN ativa: a reprodução usa a rede direta (Wi-Fi ou dados móveis) em vez da VPN, então o stream não é recusado.",
-      o1_path:"Configurações → Reprodução → Reproduzir sem VPN",
-      o2_t:"Estreias locais primeiro",
-      o2_p:"A tela inicial abre com as estreias do seu país e depois as mundiais — música nova de casa, primeiro.",
-      o3_t:"Liquid Glass em todo o app",
-      o3_p:"Barras, mini player, cartões e painéis de vidro fosco em todo o app, com o seletor de saída de áudio no player.",
-      o4_t:"Compagnheiro para Wear OS",
-      o4_p:"O app do relógio mostra o que está tocando com reproduzir, pausar, próximo e volume — e instala direto pelo app do telefone.",
-      o4_path:"Configurações → Plavia para Wear OS",
-      dl_h:"Baixar",
-      dl_intro:"O Plavia é distribuído pelo GitHub Releases: APK assinado para Android e .IPA para iOS, sem loja de aplicativos e sem esperar revisões.",
-      s1_t:"Pegue o APK",
-      s1_p:"Baixe o APK assinado mais recente na página de Releases.",
-      s2_t:"Permita a instalação",
-      s2_p:"A instalação manual exige ativar <code>Instalar apps desconhecidos</code> no app usado para baixar.",
-      s3_t:"Instale e toque",
-      s3_p:"Abra o arquivo baixado, instale e aperte o play.",
-      dl_btn:"Baixar Plavia",
-      dl_android_badge:"Disponível em Android",
-      dl_ios_badge:"Disponível em iOS",
-      dl_android_p:"APK assinado pelo GitHub Releases. A instalação manual exige ativar Instalar apps desconhecidos no app usado para baixar.",
-      dl_ios_p:".IPA sem assinatura pelo GitHub Releases: instale por sideload com seu próprio certificado (AltStore, SideStore ou similar).",
-      donate_h:"Doar",
-      donate_p:"<strong style=\"color:var(--ink)\">O Plavia é gratuito e sempre será.</strong> Se ele conquistou um lugar na sua rotação, você pode contribuir aqui:",
-      donate_card_p:"Patrocine o desenvolvimento do Plavia diretamente pelo GitHub.",
-      foot_credit:"Desenvolvido por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> e <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
-      foot_fork:"Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
-      foot_affil:"Sem afiliação, endosso ou conexão com o YouTube ou o Google."
-    },
-    fr: {
-      lang_label:"Langue",
-      nav_features:"Fonctionnalités", nav_download:"Télécharger", nav_donate:"Faire un don",
-      hero_sub:"Un client YouTube Music esthétique", hero_download:"Télécharger", hero_github:"Voir sur GitHub",
-      features_h:"Fonctionnalités",
-      features_intro:"Recherchez, explorez et écoutez tout YouTube Music — dans une interface rapide et vitrée, avec un vrai son en dessous.",
-      f1_t:"Rechercher, explorer et écouter",
-      f1_p:"Recherchez, explorez et écoutez tout ce qui est disponible sur YouTube Music, avec votre bibliothèque musicale locale à côté.",
-      f2_t:"Audio Hi-Res sans perte",
-      f2_p:"Lecture Hi-Res sans perte, avec codec, profondeur de bits et fréquence d’échantillonnage sur l’écran de lecture.",
-      f3_t:"Sans coupure, avec fondu enchaîné",
-      f3_p:"Lecture sans coupure avec vrai fondu enchaîné, réglable de 0 à 12 secondes, plus le saut des silences et le contrôle de la vitesse.",
-      f4_t:"Automix",
-      f4_p:"Des transitions façon DJ avec synchronisation du tempo et étirement du rythme, pour que la musique ne s’arrête jamais vraiment.",
-      f5_t:"Téléchargements hors ligne",
-      f5_p:"Enregistrez des titres avec leurs métadonnées incorporées et continuez d’écouter sans aucune connexion.",
-      f6_t:"Paroles mot à mot",
-      f6_p:"Paroles synchronisées avec surlignage par mot et par syllabe, et une animation de paroles façon Apple.",
-      f7_t:"Se connecter avec Google",
-      f7_p:"Connectez-vous avec votre compte Google pour du contenu personnalisé, votre bibliothèque et vos recommandations.",
-      f8_t:"Spotify",
-      f8_p:"Connectez votre compte Spotify pour écouter vos playlists et vos titres likés dans Plavia.",
-      f9_t:"Discord Rich Presence",
-      f9_p:"Affichez le titre, l’artiste, l’album et la progression en direct sur votre profil Discord.",
-      f10_t:"Scrobbling",
-      f10_p:"Enregistrez tout ce que vous écoutez sur Last.fm et ListenBrainz.",
-      only_h:"Uniquement dans Plavia",
-      only_sub:"Ce que vous ne trouverez pas dans l’original.",
-      o1_t:"Écouter sans VPN",
-      o1_p:"Continuez d’écouter même avec un VPN actif : la lecture passe par le réseau direct (Wi-Fi ou données mobiles) au lieu du VPN, donc le flux n’est pas refusé.",
-      o1_path:"Réglages → Lecture → Lire sans VPN",
-      o2_t:"Les sorties locales d’abord",
-      o2_p:"L’accueil s’ouvre sur les sorties de votre pays, puis les sorties mondiales — la musique de chez vous, en premier.",
-      o3_t:"Liquid Glass partout",
-      o3_p:"Barres, mini-lecteur, cartes et panneaux en verre dépoli dans toute l’app, avec le sélecteur de sortie audio dans le lecteur.",
-      o4_t:"Compagnon Wear OS",
-      o4_p:"L’app de la montre affiche ce qui joue avec lecture, pause, suivant et volume — et s’installe directement depuis l’app du téléphone.",
-      o4_path:"Réglages → Plavia pour Wear OS",
-      dl_h:"Télécharger",
-      dl_intro:"Plavia est distribué via GitHub Releases : APK signé pour Android et .IPA pour iOS, sans boutique d’applications ni attente de validation.",
-      s1_t:"Récupérez l’APK",
-      s1_p:"Téléchargez le dernier APK signé depuis la page des Releases.",
-      s2_t:"Autorisez l’installation",
-      s2_p:"L’installation manuelle exige d’activer <code>Installer des applis inconnues</code> pour l’application utilisée pour le télécharger.",
-      s3_t:"Installez et écoutez",
-      s3_p:"Ouvrez le fichier téléchargé, installez-le et appuyez sur lecture.",
-      dl_btn:"Télécharger Plavia",
-      dl_android_badge:"Disponible sur Android",
-      dl_ios_badge:"Disponible sur iOS",
-      dl_android_p:"APK signé via GitHub Releases. L’installation manuelle exige d’activer Installer des applis inconnues pour l’application utilisée pour le télécharger.",
-      dl_ios_p:".IPA non signé via GitHub Releases : installez-le par sideload avec votre propre certificat (AltStore, SideStore ou similaire).",
-      donate_h:"Faire un don",
-      donate_p:"<strong style=\"color:var(--ink)\">Plavia est gratuit et le restera toujours.</strong> S’il a gagné sa place dans votre rotation, vous pouvez contribuer ici :",
-      donate_card_p:"Soutenez le développement de Plavia directement via GitHub.",
-      foot_credit:"Développé par <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> et <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
-      foot_fork:"Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
-      foot_affil:"Sans affiliation, approbation ni lien avec YouTube ou Google."
-    }
-  };
+  "en": {
+    "lang_label": "Language",
+    "nav_features": "Features",
+    "nav_download": "Download",
+    "nav_donate": "Donate",
+    "hero_sub": "Aesthetic YouTube Music Client",
+    "hero_download": "Download",
+    "hero_github": "View on GitHub",
+    "features_h": "Features",
+    "features_intro": "Search, browse and play everything on YouTube Music — wrapped in a fast, glassy interface with serious audio underneath.",
+    "f1_t": "Search, explore & play",
+    "f1_p": "Search, browse and play anything available on YouTube Music, with a local music library alongside it.",
+    "f2_t": "Hi-Res lossless audio",
+    "f2_p": "Lossless Hi-Res playback, with codec, bit depth and sample rate stats right on the now-playing screen.",
+    "f3_t": "Gapless with crossfade",
+    "f3_p": "Gapless playback with true crossfade, adjustable from 0 to 12 seconds, plus skip silence and speed control.",
+    "f4_t": "Automix",
+    "f4_p": "DJ-style transitions with beat-matching and tempo-stretching, so the music never really stops.",
+    "f5_t": "Offline downloads",
+    "f5_p": "Save tracks with embedded metadata and keep listening with no connection at all.",
+    "f6_t": "Word-by-word lyrics",
+    "f6_p": "Synced lyrics with word and syllable-level highlighting, and an Apple-like lyrics animation.",
+    "f7_t": "Sign in with Google",
+    "f7_p": "Sign in with your Google account for personalized content, your library and your recommendations.",
+    "f8_t": "Spotify",
+    "f8_p": "Connect your Spotify account to play your playlists and Liked Songs inside Plavia.",
+    "f9_t": "Discord Rich Presence",
+    "f9_p": "Show the live track, artist, album and progress on your Discord profile.",
+    "f10_t": "Scrobbling",
+    "f10_p": "Scrobble everything you play to Last.fm and ListenBrainz.",
+    "only_h": "Only in Plavia",
+    "only_sub": "The things you won’t find in the original.",
+    "o1_t": "Play without VPN",
+    "o1_p": "Keep listening even with a VPN active: playback binds to the direct network (Wi-Fi or mobile data) instead of the VPN, so the stream is not refused.",
+    "o1_path": "Settings → Playback → Play without VPN",
+    "o2_t": "Local premieres first",
+    "o2_p": "Home opens with premieres from your country, then worldwide premieres — new music from home, first.",
+    "o3_t": "Liquid Glass throughout",
+    "o3_p": "Frosted-glass bars, mini player, cards and sheets across the whole app, with the audio output selector right in the player.",
+    "o4_t": "Wear OS companion",
+    "o4_p": "The watch app shows what’s playing with play, pause, next and volume — and installs straight from the phone app.",
+    "o4_path": "Settings → Plavia for Wear OS",
+    "dl_h": "Download",
+    "dl_intro": "Plavia is distributed through GitHub Releases: a signed APK for Android and an .IPA for iOS — no app store, no waiting for reviews.",
+    "s1_t": "Get the APK",
+    "s1_p": "Grab the latest signed APK from the Releases page.",
+    "s2_t": "Allow the install",
+    "s2_p": "Sideloading requires enabling <code>Install unknown apps</code> for whichever app you download it with.",
+    "s3_t": "Install & play",
+    "s3_p": "Open the downloaded file, install it, and press play.",
+    "dl_btn": "Download Plavia",
+    "dl_android_badge": "Available on Android",
+    "dl_ios_badge": "Available on iOS",
+    "dl_android_p": "Signed APK from GitHub Releases. Sideloading requires enabling Install unknown apps for whichever app you download it with.",
+    "dl_ios_p": "Unsigned .IPA from GitHub Releases: install it by sideloading with your own certificate (AltStore, SideStore or similar).",
+    "donate_h": "Donate",
+    "donate_p": "<strong style=\"color:var(--text)\">Plavia is free and always will be.</strong> If it has earned a place in your rotation, you can support it here:",
+    "donate_card_p": "Support Plavia’s development directly through GitHub.",
+    "foot_credit": "Developed by <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> and <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
+    "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
+    "foot_affil": "Not affiliated with, endorsed by, or connected to YouTube or Google.",
+    "hero_title_html": "Your music,<br>on <span class=\"grad\">Android</span> and<br>on <span class=\"grad\">iPhone</span>.",
+    "hero_lede_html": "Plavia is now available on both platforms: the <strong>APK for Android</strong> and now the <strong>.IPA for iOS</strong> too, straight from GitHub.",
+    "badge_over": "Available on",
+    "badge_android_aria": "Available on Android — download Plavia for Android from GitHub",
+    "badge_ios_aria": "Available on iOS — download Plavia for iOS (.IPA) from GitHub",
+    "shot_android_alt": "Plavia on Android: home with your mix of the day, local premiere and worldwide premiere",
+    "shot_iphone_alt": "Plavia on iPhone: home with your mix of the day and local premiere",
+    "download_title": "Download Plavia",
+    "download_sub": "Android and iOS live on GitHub, each in its own release: Android is the main one and iOS is separate, so no update notice crosses between platforms.",
+    "android_signed": "Signed APK",
+    "android_card_p": "Four APKs in the release. If you do not know which one is for your phone, download the universal one: it works on any Android.",
+    "file_recommended": "Recommended",
+    "arm64_desc": "Most current phones",
+    "armv7_desc": "Older phones",
+    "x86_desc": "Emulators and some devices",
+    "android_step1_html": "Download the <b>APK</b> from the release on GitHub.",
+    "android_step2_html": "Allow <b>“Install unknown apps”</b> for the app you downloaded it with.",
+    "android_step3_html": "Open the file and install it. Updates notify you inside Plavia.",
+    "download_android_btn": "Download for Android",
+    "ios_card_p": "The .IPA is in its own GitHub release, separate from Android. It is not in the App Store: install it by signing it with your usual sideload method.",
+    "file_new": "New",
+    "ios_release_label": "iOS release",
+    "ios_release_desc": "iOS only, without touching Android",
+    "ios_step1_html": "Download the <b>.IPA</b> from the iOS release on GitHub.",
+    "ios_step2_html": "Sign and install it with your usual <b>sideload</b> tool.",
+    "ios_step3_html": "When there is an update, Plavia notifies you and sends you to GitHub to download it.",
+    "download_ios_btn": "Download .IPA for iOS",
+    "update_title": "Update notice",
+    "update_toggle_aria": "View the notice by platform",
+    "update_android_aria": "Notice on Android",
+    "update_ios_aria": "Notice on iOS",
+    "update_copy_android_html": "On <b>Android</b>, Plavia checks the main GitHub release and notifies you inside the app. When you accept, it downloads the new APK and verifies its <b>SHA-256 and size</b> before installing it.",
+    "update_copy_ios_html": "On <b>iOS</b> the notice will be the same, but because the .IPA cannot install itself, the button will take you to the <b>iOS release on GitHub</b> to download the update and install it with your sideload method.",
+    "alert_android_aria": "Example of the Android notice: Update available, with Download and install and Not now buttons",
+    "alert_ios_aria": "Example of the iOS notice: Update available on GitHub, with Go to GitHub and Not now buttons",
+    "alert_title": "Update available",
+    "alert_android_p": "The Plavia update is now on GitHub. It downloads and is verified before installing.",
+    "alert_ios_p": "There is a Plavia update. Download the .IPA from GitHub to install it.",
+    "alert_later": "Not now",
+    "alert_download_install": "Download and install",
+    "alert_go_github": "Go to GitHub",
+    "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia is free and always will be.</strong> If it has earned a place in your rotation, you can support it here:",
+    "donate_desc": "Support Plavia’s development directly through GitHub.",
+    "footer_fork_html": "Fork of <b>BitChord</b>, by Kushagra Singh",
+    "footer_developed_html": "Developed by <b>Perez Systems</b> and <b>Black Solution</b>",
+    "footer_affil": "No affiliation, endorsement or connection with YouTube or Google.",
+    "footer_releases": "Releases",
+    "donate_aria": "Donate to Plavia on GitHub Sponsors"
+  },
+  "es": {
+    "lang_label": "Idioma",
+    "nav_features": "Funciones",
+    "nav_download": "Descargar",
+    "nav_donate": "Donar",
+    "hero_sub": "Un cliente de YouTube Music con estilo",
+    "hero_download": "Descargar",
+    "hero_github": "Ver en GitHub",
+    "features_h": "Funciones",
+    "features_intro": "Busca, explora y reproduce todo YouTube Music, con una interfaz rápida y cristalina y un audio serio por debajo.",
+    "f1_t": "Busca, explora y reproduce",
+    "f1_p": "Busca, explora y reproduce todo lo que hay en YouTube Music, junto a tu biblioteca de música local.",
+    "f2_t": "Audio Hi-Res sin pérdida",
+    "f2_p": "Reproducción Hi-Res sin pérdida, con códec, profundidad de bits y frecuencia de muestreo en la pantalla de reproducción.",
+    "f3_t": "Sin cortes y con crossfade",
+    "f3_p": "Reproducción sin cortes con crossfade real, ajustable de 0 a 12 segundos, además de saltar silencios y control de velocidad.",
+    "f4_t": "Automix",
+    "f4_p": "Transiciones estilo DJ con sincronización de ritmo y ajuste de tempo, para que la música nunca se detenga.",
+    "f5_t": "Descargas sin conexión",
+    "f5_p": "Guarda canciones con sus metadatos incorporados y sigue escuchando sin conexión.",
+    "f6_t": "Letras palabra por palabra",
+    "f6_p": "Letras sincronizadas con resaltado por palabra y sílaba, y una animación de letras estilo Apple.",
+    "f7_t": "Inicia sesión con Google",
+    "f7_p": "Inicia sesión con tu cuenta de Google para contenido personalizado, tu biblioteca y tus recomendaciones.",
+    "f8_t": "Spotify",
+    "f8_p": "Conecta tu cuenta de Spotify para reproducir tus listas y tus canciones con Me gusta dentro de Plavia.",
+    "f9_t": "Discord Rich Presence",
+    "f9_p": "Muestra la canción, el artista, el álbum y el progreso en vivo en tu perfil de Discord.",
+    "f10_t": "Scrobbling",
+    "f10_p": "Registra todo lo que escuchas en Last.fm y ListenBrainz.",
+    "only_h": "Solo en Plavia",
+    "only_sub": "Lo que no encontrarás en el original.",
+    "o1_t": "Reproduce sin VPN",
+    "o1_p": "Sigue escuchando aunque tengas un VPN activo: la reproducción se conecta a la red directa (Wi-Fi o datos móviles) en vez del VPN, así el stream no es rechazado.",
+    "o1_path": "Ajustes → Reproducción → Reproducir sin VPN",
+    "o2_t": "Estrenos locales primero",
+    "o2_p": "El inicio abre con los estrenos de tu país y luego los mundiales: la música nueva de casa, primero.",
+    "o3_t": "Liquid Glass en toda la app",
+    "o3_p": "Barras, mini reproductor, tarjetas y paneles de cristal esmerilado en toda la app, con el selector de salida de audio en el reproductor.",
+    "o4_t": "Compañero para Wear OS",
+    "o4_p": "La app del reloj muestra lo que suena con reproducir, pausar, siguiente y volumen, y se instala directo desde la app del teléfono.",
+    "o4_path": "Ajustes → Plavia para Wear OS",
+    "dl_h": "Descargar",
+    "dl_intro": "Plavia se distribuye por GitHub Releases: APK firmado para Android y .IPA para iOS, sin tienda de aplicaciones y sin esperar revisiones.",
+    "s1_t": "Consigue el APK",
+    "s1_p": "Descarga el APK firmado más reciente desde la página de Releases.",
+    "s2_t": "Permite la instalación",
+    "s2_p": "La instalación manual requiere activar <code>Instalar aplicaciones desconocidas</code> en la app con la que lo descargues.",
+    "s3_t": "Instala y reproduce",
+    "s3_p": "Abre el archivo descargado, instálalo y dale play.",
+    "dl_btn": "Descargar Plavia",
+    "dl_android_badge": "Disponible en Android",
+    "dl_ios_badge": "Disponible en iOS",
+    "dl_android_p": "APK firmado desde GitHub Releases. La instalación manual requiere activar Instalar aplicaciones desconocidas en la app con la que lo descargues.",
+    "dl_ios_p": ".IPA sin firmar desde GitHub Releases: instálala por sideload con tu propio certificado (AltStore, SideStore o similar).",
+    "donate_h": "Donar",
+    "donate_p": "<strong style=\"color:var(--text)\">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:",
+    "donate_card_p": "Apoya el desarrollo de Plavia directamente a través de GitHub.",
+    "foot_credit": "Desarrollado por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> y <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
+    "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
+    "foot_affil": "Sin afiliación, respaldo ni conexión con YouTube o Google.",
+    "hero_title_html": "Tu música,<br>en <span class=\"grad\">Android</span> y<br>en <span class=\"grad\">iPhone</span>.",
+    "hero_lede_html": "Plavia ya está disponible en las dos plataformas: el <strong>APK para Android</strong> y ahora también la <strong>.IPA para iOS</strong>, directo desde GitHub.",
+    "badge_over": "Disponible en",
+    "badge_android_aria": "Disponible en Android — descargar Plavia para Android desde GitHub",
+    "badge_ios_aria": "Disponible en iOS — descargar Plavia para iOS (.IPA) desde GitHub",
+    "shot_android_alt": "Plavia en Android: inicio con «Buenas noches, Luis», tu mezcla del día, estreno local y estreno mundial",
+    "shot_iphone_alt": "Plavia en iPhone: inicio con «Buenas noches, Reilyn», tu mezcla del día y estreno local",
+    "download_title": "Descargar Plavia",
+    "download_sub": "Android e iOS viven en GitHub, cada uno en su propia release: la de Android es la principal y la de iOS va aparte, para que ningún aviso de actualización se cruce entre plataformas.",
+    "android_signed": "APK firmado",
+    "android_card_p": "Cuatro APK en la release. Si no sabes cuál es el de tu teléfono, baja el universal: funciona en cualquier Android.",
+    "file_recommended": "Recomendado",
+    "arm64_desc": "La mayoría de teléfonos actuales",
+    "armv7_desc": "Teléfonos más viejos",
+    "x86_desc": "Emuladores y algunos equipos",
+    "android_step1_html": "Descarga el <b>APK</b> desde la release en GitHub.",
+    "android_step2_html": "Permite <b>«Instalar apps desconocidas»</b> para la app con la que lo descargaste.",
+    "android_step3_html": "Abre el archivo e instala. Las actualizaciones te avisan dentro de Plavia.",
+    "download_android_btn": "Descargar para Android",
+    "ios_card_p": "La .IPA va en su propia release de GitHub, separada de la de Android. No está en la App Store: se instala firmándola con tu método de sideload habitual.",
+    "file_new": "Nuevo",
+    "ios_release_label": "Release de iOS",
+    "ios_release_desc": "Solo iOS, sin tocar la de Android",
+    "ios_step1_html": "Descarga la <b>.IPA</b> desde la release de iOS en GitHub.",
+    "ios_step2_html": "Fírmala e instálala con tu herramienta de <b>sideload</b> de siempre.",
+    "ios_step3_html": "Cuando haya una actualización, Plavia te avisa y te manda a GitHub a bajarla.",
+    "download_ios_btn": "Descargar .IPA para iOS",
+    "update_title": "Aviso de actualización",
+    "update_toggle_aria": "Ver el aviso según la plataforma",
+    "update_android_aria": "Aviso en Android",
+    "update_ios_aria": "Aviso en iOS",
+    "update_copy_android_html": "En <b>Android</b>, Plavia revisa la release principal de GitHub y te avisa dentro de la app. Al aceptar, descarga el APK nuevo y verifica su <b>SHA-256 y tamaño</b> antes de instalarlo.",
+    "update_copy_ios_html": "En <b>iOS</b> el aviso será igual, pero como la .IPA no se puede instalar sola, el botón te llevará a la <b>release de iOS en GitHub</b> para descargar la actualización e instalarla con tu método de sideload.",
+    "alert_android_aria": "Ejemplo del aviso en Android: Actualización disponible, con botones Descargar e instalar y Ahora no",
+    "alert_ios_aria": "Ejemplo del aviso en iOS: Actualización disponible en GitHub, con botones Ir a GitHub y Ahora no",
+    "alert_title": "Actualización disponible",
+    "alert_android_p": "La actualización de Plavia ya está en GitHub. Se descarga y se verifica antes de instalar.",
+    "alert_ios_p": "Hay una actualización de Plavia. Descarga la .IPA desde GitHub para instalarla.",
+    "alert_later": "Ahora no",
+    "alert_download_install": "Descargar e instalar",
+    "alert_go_github": "Ir a GitHub",
+    "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:",
+    "donate_desc": "Apoya el desarrollo de Plavia directamente a través de GitHub.",
+    "footer_fork_html": "Fork de <b>BitChord</b>, de Kushagra Singh",
+    "footer_developed_html": "Desarrollado por <b>Perez Systems</b> y <b>Black Solution</b>",
+    "footer_affil": "Sin afiliación, respaldo ni conexión con YouTube ni Google.",
+    "footer_releases": "Releases",
+    "donate_aria": "Donar a Plavia en GitHub Sponsors"
+  },
+  "pt": {
+    "lang_label": "Idioma",
+    "nav_features": "Recursos",
+    "nav_download": "Baixar",
+    "nav_donate": "Doar",
+    "hero_sub": "Um cliente do YouTube Music com estilo",
+    "hero_download": "Baixar",
+    "hero_github": "Ver no GitHub",
+    "features_h": "Recursos",
+    "features_intro": "Pesquise, explore e reproduza tudo do YouTube Music — com uma interface rápida e translúcida e áudio de verdade por baixo.",
+    "f1_t": "Pesquise, explore e reproduza",
+    "f1_p": "Pesquise, explore e reproduza tudo o que há no YouTube Music, junto com sua biblioteca de música local.",
+    "f2_t": "Áudio Hi-Res sem perdas",
+    "f2_p": "Reprodução Hi-Res sem perdas, com codec, profundidade de bits e taxa de amostragem na tela de reprodução.",
+    "f3_t": "Sem pausas e com crossfade",
+    "f3_p": "Reprodução contínua com crossfade real, ajustável de 0 a 12 segundos, além de pular silêncios e controle de velocidade.",
+    "f4_t": "Automix",
+    "f4_p": "Transições no estilo DJ com sincronização de ritmo e ajuste de tempo, para a música nunca parar.",
+    "f5_t": "Downloads offline",
+    "f5_p": "Salve faixas com metadados incorporados e continue ouvindo sem nenhuma conexão.",
+    "f6_t": "Letras palavra por palavra",
+    "f6_p": "Letras sincronizadas com destaque por palavra e sílaba, e uma animação de letras no estilo Apple.",
+    "f7_t": "Entre com o Google",
+    "f7_p": "Entre com sua conta do Google para conteúdo personalizado, sua biblioteca e suas recomendações.",
+    "f8_t": "Spotify",
+    "f8_p": "Conecte sua conta do Spotify para tocar suas playlists e suas Músicas Curtidas dentro do Plavia.",
+    "f9_t": "Discord Rich Presence",
+    "f9_p": "Mostre a faixa, o artista, o álbum e o progresso ao vivo no seu perfil do Discord.",
+    "f10_t": "Scrobbling",
+    "f10_p": "Registre tudo o que você toca no Last.fm e no ListenBrainz.",
+    "only_h": "Só no Plavia",
+    "only_sub": "O que você não encontra no original.",
+    "o1_t": "Reproduza sem VPN",
+    "o1_p": "Continue ouvindo mesmo com uma VPN ativa: a reprodução usa a rede direta (Wi-Fi ou dados móveis) em vez da VPN, então o stream não é recusado.",
+    "o1_path": "Configurações → Reprodução → Reproduzir sem VPN",
+    "o2_t": "Estreias locais primeiro",
+    "o2_p": "A tela inicial abre com as estreias do seu país e depois as mundiais — música nova de casa, primeiro.",
+    "o3_t": "Liquid Glass em todo o app",
+    "o3_p": "Barras, mini player, cartões e painéis de vidro fosco em todo o app, com o seletor de saída de áudio no player.",
+    "o4_t": "Compagnheiro para Wear OS",
+    "o4_p": "O app do relógio mostra o que está tocando com reproduzir, pausar, próximo e volume — e instala direto pelo app do telefone.",
+    "o4_path": "Configurações → Plavia para Wear OS",
+    "dl_h": "Baixar",
+    "dl_intro": "O Plavia é distribuído pelo GitHub Releases: APK assinado para Android e .IPA para iOS, sem loja de aplicativos e sem esperar revisões.",
+    "s1_t": "Pegue o APK",
+    "s1_p": "Baixe o APK assinado mais recente na página de Releases.",
+    "s2_t": "Permita a instalação",
+    "s2_p": "A instalação manual exige ativar <code>Instalar apps desconhecidos</code> no app usado para baixar.",
+    "s3_t": "Instale e toque",
+    "s3_p": "Abra o arquivo baixado, instale e aperte o play.",
+    "dl_btn": "Baixar Plavia",
+    "dl_android_badge": "Disponível em Android",
+    "dl_ios_badge": "Disponível em iOS",
+    "dl_android_p": "APK assinado pelo GitHub Releases. A instalação manual exige ativar Instalar apps desconhecidos no app usado para baixar.",
+    "dl_ios_p": ".IPA sem assinatura pelo GitHub Releases: instale por sideload com seu próprio certificado (AltStore, SideStore ou similar).",
+    "donate_h": "Doar",
+    "donate_p": "<strong style=\"color:var(--text)\">O Plavia é gratuito e sempre será.</strong> Se ele conquistou um lugar na sua rotação, você pode apoiar aqui:",
+    "donate_card_p": "Apoie o desenvolvimento do Plavia diretamente pelo GitHub.",
+    "foot_credit": "Desenvolvido por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> e <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
+    "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
+    "foot_affil": "Sem afiliação, endosso ou conexão com o YouTube ou o Google.",
+    "hero_title_html": "Sua música,<br>no <span class=\"grad\">Android</span> e<br>no <span class=\"grad\">iPhone</span>.",
+    "hero_lede_html": "O Plavia já está disponível nas duas plataformas: o <strong>APK para Android</strong> e agora também o <strong>.IPA para iOS</strong>, direto do GitHub.",
+    "badge_over": "Disponível em",
+    "badge_android_aria": "Disponível em Android — baixar o Plavia para Android no GitHub",
+    "badge_ios_aria": "Disponível em iOS — baixar o Plavia para iOS (.IPA) no GitHub",
+    "shot_android_alt": "Plavia no Android: início com sua mistura do dia, estreia local e estreia mundial",
+    "shot_iphone_alt": "Plavia no iPhone: início com sua mistura do dia e estreia local",
+    "download_title": "Baixar o Plavia",
+    "download_sub": "Android e iOS ficam no GitHub, cada um em sua própria release: a do Android é a principal e a do iOS é separada, para nenhum aviso de atualização se cruzar entre plataformas.",
+    "android_signed": "APK assinado",
+    "android_card_p": "Quatro APKs na release. Se você não sabe qual é o do seu telefone, baixe o universal: funciona em qualquer Android.",
+    "file_recommended": "Recomendado",
+    "arm64_desc": "A maioria dos telefones atuais",
+    "armv7_desc": "Telefones mais antigos",
+    "x86_desc": "Emuladores e alguns aparelhos",
+    "android_step1_html": "Baixe o <b>APK</b> da release no GitHub.",
+    "android_step2_html": "Permita <b>«Instalar apps desconhecidos»</b> para o app usado no download.",
+    "android_step3_html": "Abra o arquivo e instale. As atualizações avisam dentro do Plavia.",
+    "download_android_btn": "Baixar para Android",
+    "ios_card_p": "O .IPA fica em sua própria release do GitHub, separada da do Android. Não está na App Store: instale assinando com seu método habitual de sideload.",
+    "file_new": "Novo",
+    "ios_release_label": "Release do iOS",
+    "ios_release_desc": "Só iOS, sem tocar a do Android",
+    "ios_step1_html": "Baixe o <b>.IPA</b> da release do iOS no GitHub.",
+    "ios_step2_html": "Assine e instale com sua ferramenta de <b>sideload</b> de sempre.",
+    "ios_step3_html": "Quando houver uma atualização, o Plavia avisa e manda você ao GitHub para baixá-la.",
+    "download_ios_btn": "Baixar .IPA para iOS",
+    "update_title": "Aviso de atualização",
+    "update_toggle_aria": "Ver o aviso por plataforma",
+    "update_android_aria": "Aviso no Android",
+    "update_ios_aria": "Aviso no iOS",
+    "update_copy_android_html": "No <b>Android</b>, o Plavia verifica a release principal do GitHub e avisa dentro do app. Ao aceitar, baixa o novo APK e verifica seu <b>SHA-256 e tamanho</b> antes de instalar.",
+    "update_copy_ios_html": "No <b>iOS</b>, o aviso será igual, mas como o .IPA não pode se instalar sozinho, o botão levará você à <b>release do iOS no GitHub</b> para baixar a atualização e instalá-la com seu método de sideload.",
+    "alert_android_aria": "Exemplo do aviso no Android: Atualização disponível, com botões Baixar e instalar e Agora não",
+    "alert_ios_aria": "Exemplo do aviso no iOS: Atualização disponível no GitHub, com botões Ir ao GitHub e Agora não",
+    "alert_title": "Atualização disponível",
+    "alert_android_p": "A atualização do Plavia já está no GitHub. Ela é baixada e verificada antes da instalação.",
+    "alert_ios_p": "Há uma atualização do Plavia. Baixe o .IPA do GitHub para instalá-la.",
+    "alert_later": "Agora não",
+    "alert_download_install": "Baixar e instalar",
+    "alert_go_github": "Ir ao GitHub",
+    "donate_intro_html": "<strong style=\"color:var(--text)\">O Plavia é gratuito e sempre será.</strong> Se ele conquistou um lugar na sua rotação, você pode apoiar aqui:",
+    "donate_desc": "Apoie o desenvolvimento do Plavia diretamente pelo GitHub.",
+    "footer_fork_html": "Fork do <b>BitChord</b>, de Kushagra Singh",
+    "footer_developed_html": "Desenvolvido por <b>Perez Systems</b> e <b>Black Solution</b>",
+    "footer_affil": "Sem afiliação, endosso ou conexão com o YouTube ou o Google.",
+    "footer_releases": "Releases",
+    "donate_aria": "Doar ao Plavia no GitHub Sponsors"
+  },
+  "fr": {
+    "lang_label": "Langue",
+    "nav_features": "Fonctionnalités",
+    "nav_download": "Télécharger",
+    "nav_donate": "Faire un don",
+    "hero_sub": "Un client YouTube Music esthétique",
+    "hero_download": "Télécharger",
+    "hero_github": "Voir sur GitHub",
+    "features_h": "Fonctionnalités",
+    "features_intro": "Recherchez, explorez et écoutez tout YouTube Music — dans une interface rapide et vitrée, avec un vrai son en dessous.",
+    "f1_t": "Rechercher, explorer et écouter",
+    "f1_p": "Recherchez, explorez et écoutez tout ce qui est disponible sur YouTube Music, avec votre bibliothèque musicale locale à côté.",
+    "f2_t": "Audio Hi-Res sans perte",
+    "f2_p": "Lecture Hi-Res sans perte, avec codec, profondeur de bits et fréquence d’échantillonnage sur l’écran de lecture.",
+    "f3_t": "Sans coupure, avec fondu enchaîné",
+    "f3_p": "Lecture sans coupure avec vrai fondu enchaîné, réglable de 0 à 12 secondes, plus le saut des silences et le contrôle de la vitesse.",
+    "f4_t": "Automix",
+    "f4_p": "Des transitions façon DJ avec synchronisation du tempo et étirement du rythme, pour que la musique ne s’arrête jamais vraiment.",
+    "f5_t": "Téléchargements hors ligne",
+    "f5_p": "Enregistrez des titres avec leurs métadonnées incorporées et continuez d’écouter sans aucune connexion.",
+    "f6_t": "Paroles mot à mot",
+    "f6_p": "Paroles synchronisées avec surlignage par mot et par syllabe, et une animation de paroles façon Apple.",
+    "f7_t": "Se connecter avec Google",
+    "f7_p": "Connectez-vous avec votre compte Google pour du contenu personnalisé, votre bibliothèque et vos recommandations.",
+    "f8_t": "Spotify",
+    "f8_p": "Connectez votre compte Spotify pour écouter vos playlists et vos titres likés dans Plavia.",
+    "f9_t": "Discord Rich Presence",
+    "f9_p": "Affichez le titre, l’artiste, l’album et la progression en direct sur votre profil Discord.",
+    "f10_t": "Scrobbling",
+    "f10_p": "Enregistrez tout ce que vous écoutez sur Last.fm et ListenBrainz.",
+    "only_h": "Uniquement dans Plavia",
+    "only_sub": "Ce que vous ne trouverez pas dans l’original.",
+    "o1_t": "Écouter sans VPN",
+    "o1_p": "Continuez d’écouter même avec un VPN actif : la lecture passe par le réseau direct (Wi-Fi ou données mobiles) au lieu du VPN, donc le flux n’est pas refusé.",
+    "o1_path": "Réglages → Lecture → Lire sans VPN",
+    "o2_t": "Les sorties locales d’abord",
+    "o2_p": "L’accueil s’ouvre sur les sorties de votre pays, puis les sorties mondiales — la musique de chez vous, en premier.",
+    "o3_t": "Liquid Glass partout",
+    "o3_p": "Barres, mini-lecteur, cartes et panneaux en verre dépoli dans toute l’app, avec le sélecteur de sortie audio dans le lecteur.",
+    "o4_t": "Compagnon Wear OS",
+    "o4_p": "L’app de la montre affiche ce qui joue avec lecture, pause, suivant et volume — et s’installe directement depuis l’app du téléphone.",
+    "o4_path": "Réglages → Plavia pour Wear OS",
+    "dl_h": "Télécharger",
+    "dl_intro": "Plavia est distribué via GitHub Releases : APK signé pour Android et .IPA pour iOS, sans boutique d’applications ni attente de validation.",
+    "s1_t": "Récupérez l’APK",
+    "s1_p": "Téléchargez le dernier APK signé depuis la page des Releases.",
+    "s2_t": "Autorisez l’installation",
+    "s2_p": "L’installation manuelle exige d’activer <code>Installer des applis inconnues</code> pour l’application utilisée pour le télécharger.",
+    "s3_t": "Installez et écoutez",
+    "s3_p": "Ouvrez le fichier téléchargé, installez-le et appuyez sur lecture.",
+    "dl_btn": "Télécharger Plavia",
+    "dl_android_badge": "Disponible sur Android",
+    "dl_ios_badge": "Disponible sur iOS",
+    "dl_android_p": "APK signé via GitHub Releases. L’installation manuelle exige d’activer Installer des applis inconnues pour l’application utilisée pour le télécharger.",
+    "dl_ios_p": ".IPA non signé via GitHub Releases : installez-le par sideload avec votre propre certificat (AltStore, SideStore ou similaire).",
+    "donate_h": "Faire un don",
+    "donate_p": "<strong style=\"color:var(--text)\">Plavia est gratuit et le restera toujours.</strong> S’il a gagné sa place dans votre rotation, vous pouvez le soutenir ici :",
+    "donate_card_p": "Soutenez le développement de Plavia directement via GitHub.",
+    "foot_credit": "Développé par <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> et <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
+    "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
+    "foot_affil": "Sans affiliation, approbation ni lien avec YouTube ou Google.",
+    "hero_title_html": "Votre musique,<br>sur <span class=\"grad\">Android</span> et<br>sur <span class=\"grad\">iPhone</span>.",
+    "hero_lede_html": "Plavia est désormais disponible sur les deux plateformes : l’<strong>APK pour Android</strong> et maintenant aussi l’<strong>.IPA pour iOS</strong>, directement depuis GitHub.",
+    "badge_over": "Disponible sur",
+    "badge_android_aria": "Disponible sur Android — télécharger Plavia pour Android depuis GitHub",
+    "badge_ios_aria": "Disponible sur iOS — télécharger Plavia pour iOS (.IPA) depuis GitHub",
+    "shot_android_alt": "Plavia sur Android : accueil avec votre mix du jour, sortie locale et sortie mondiale",
+    "shot_iphone_alt": "Plavia sur iPhone : accueil avec votre mix du jour et sortie locale",
+    "download_title": "Télécharger Plavia",
+    "download_sub": "Android et iOS vivent sur GitHub, chacun dans sa propre release : celle d’Android est la principale et celle d’iOS est séparée, pour qu’aucun avis de mise à jour ne se croise entre plateformes.",
+    "android_signed": "APK signé",
+    "android_card_p": "Quatre APK dans la release. Si vous ne savez pas lequel correspond à votre téléphone, téléchargez l’universel : il fonctionne sur tous les Android.",
+    "file_recommended": "Recommandé",
+    "arm64_desc": "La plupart des téléphones actuels",
+    "armv7_desc": "Téléphones plus anciens",
+    "x86_desc": "Émulateurs et certains appareils",
+    "android_step1_html": "Téléchargez l’<b>APK</b> depuis la release sur GitHub.",
+    "android_step2_html": "Autorisez <b>« Installer des applis inconnues »</b> pour l’application utilisée pour le télécharger.",
+    "android_step3_html": "Ouvrez le fichier et installez-le. Les mises à jour vous préviennent dans Plavia.",
+    "download_android_btn": "Télécharger pour Android",
+    "ios_card_p": "L’.IPA se trouve dans sa propre release GitHub, séparée de celle d’Android. Il n’est pas dans l’App Store : installez-le en le signant avec votre méthode de sideload habituelle.",
+    "file_new": "Nouveau",
+    "ios_release_label": "Release iOS",
+    "ios_release_desc": "iOS uniquement, sans toucher à Android",
+    "ios_step1_html": "Téléchargez l’<b>.IPA</b> depuis la release iOS sur GitHub.",
+    "ios_step2_html": "Signez-le et installez-le avec votre outil de <b>sideload</b> habituel.",
+    "ios_step3_html": "Lorsqu’une mise à jour sera disponible, Plavia vous préviendra et vous enverra sur GitHub pour la télécharger.",
+    "download_ios_btn": "Télécharger l’.IPA pour iOS",
+    "update_title": "Avis de mise à jour",
+    "update_toggle_aria": "Voir l’avis selon la plateforme",
+    "update_android_aria": "Avis sur Android",
+    "update_ios_aria": "Avis sur iOS",
+    "update_copy_android_html": "Sur <b>Android</b>, Plavia vérifie la release principale de GitHub et vous prévient dans l’app. En acceptant, il télécharge le nouvel APK et vérifie son <b>SHA-256 et sa taille</b> avant de l’installer.",
+    "update_copy_ios_html": "Sur <b>iOS</b>, l’avis sera le même, mais comme l’.IPA ne peut pas s’installer seul, le bouton vous mènera à la <b>release iOS sur GitHub</b> pour télécharger la mise à jour et l’installer avec votre méthode de sideload.",
+    "alert_android_aria": "Exemple de l’avis sur Android : Mise à jour disponible, avec les boutons Télécharger et installer et Pas maintenant",
+    "alert_ios_aria": "Exemple de l’avis sur iOS : Mise à jour disponible sur GitHub, avec les boutons Aller sur GitHub et Pas maintenant",
+    "alert_title": "Mise à jour disponible",
+    "alert_android_p": "La mise à jour de Plavia est déjà sur GitHub. Elle est téléchargée et vérifiée avant l’installation.",
+    "alert_ios_p": "Une mise à jour de Plavia est disponible. Téléchargez l’.IPA depuis GitHub pour l’installer.",
+    "alert_later": "Pas maintenant",
+    "alert_download_install": "Télécharger et installer",
+    "alert_go_github": "Aller sur GitHub",
+    "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia est gratuit et le restera toujours.</strong> S’il a gagné sa place dans votre rotation, vous pouvez le soutenir ici :",
+    "donate_desc": "Soutenez le développement de Plavia directement via GitHub.",
+    "footer_fork_html": "Fork de <b>BitChord</b>, par Kushagra Singh",
+    "footer_developed_html": "Développé par <b>Perez Systems</b> et <b>Black Solution</b>",
+    "footer_affil": "Sans affiliation, approbation ni lien avec YouTube ou Google.",
+    "footer_releases": "Releases",
+    "donate_aria": "Faire un don à Plavia sur GitHub Sponsors"
+  }
+};
   var select = document.getElementById('lang-select');
   if(!select) return;
   function apply(lang){
@@ -756,6 +967,14 @@
       var k = el.getAttribute('data-i18n-html');
       if(d[k] != null) el.innerHTML = d[k];
     });
+    document.querySelectorAll('#view-site [data-i18n-aria]').forEach(function(el){
+      var k = el.getAttribute('data-i18n-aria');
+      if(d[k] != null) el.setAttribute('aria-label', d[k]);
+    });
+    document.querySelectorAll('#view-site [data-i18n-alt]').forEach(function(el){
+      var k = el.getAttribute('data-i18n-alt');
+      if(d[k] != null) el.setAttribute('alt', d[k]);
+    });
     document.documentElement.lang = lang;
     select.value = lang;
     select.setAttribute('aria-label', d.lang_label || 'Language');
@@ -765,6 +984,30 @@
   try{ saved = localStorage.getItem('plavia-lang') || 'en'; }catch(e){}
   select.addEventListener('change', function(){ apply(select.value); });
   apply(saved);
+
+  var tabs = {
+    android: {
+      btn: document.getElementById('tab-android'),
+      copy: document.getElementById('copy-android'),
+      alert: document.getElementById('alert-android')
+    },
+    ios: {
+      btn: document.getElementById('tab-ios'),
+      copy: document.getElementById('copy-ios'),
+      alert: document.getElementById('alert-ios')
+    }
+  };
+  function selectPlatform(name) {
+    Object.keys(tabs).forEach(function (key) {
+      var active = key === name;
+      tabs[key].btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      tabs[key].copy.hidden = !active;
+      tabs[key].alert.hidden = !active;
+    });
+  }
+  tabs.android.btn.addEventListener('click', function () { selectPlatform('android'); });
+  tabs.ios.btn.addEventListener('click', function () { selectPlatform('ios'); });
+
   // Direct download: fetch the latest release and open the universal APK.
   document.querySelectorAll('[data-dl-apk]').forEach(function (btn) {
     btn.addEventListener('click', function (ev) {
@@ -780,7 +1023,6 @@
         .catch(function () { window.location.href = 'https://github.com/bsolutionrd/Plavia/releases'; });
     });
   });
-
 })();
 </script>
 </body>
