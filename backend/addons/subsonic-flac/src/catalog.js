@@ -93,6 +93,7 @@ export function toTrack(cfg, song) {
     artist: String(song.artist || song.displayArtist || ""),
     album: String(song.album || ""),
     format: described.format,
+    codec: described.codec,
     audioQuality: described.audioQuality,
   };
   const duration = positiveNumber(song.duration);

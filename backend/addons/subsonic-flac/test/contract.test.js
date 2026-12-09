@@ -72,8 +72,10 @@ test("the addon contract: manifest, search, stream, and raw FLAC without the pas
     const flac = search.body.tracks[0];
     const mp3 = search.body.tracks[1];
     assert.equal(flac.format, "flac");
+    assert.equal(flac.codec, "flac");
     assert.equal(flac.audioQuality, "HI_RES_LOSSLESS");
     assert.equal(mp3.format, "mp3");
+    assert.equal(mp3.codec, "mp3");
     assert.equal(mp3.audioQuality, "HIGH");
     assert.equal(mp3.audioQuality.includes("LOSSLESS"), false);
     assertCover(flac.artworkURL);
@@ -127,6 +129,7 @@ test("a one-song Subsonic payload and a song whose details live on the album", a
     const search = await getJson(`${app.origin}/${token}/search?q=music`);
     assert.equal(search.body.tracks.length, 1);
     assert.equal(search.body.tracks[0].format, "flac");
+    assert.equal(search.body.tracks[0].codec, "flac");
     const stream = await getJson(`${app.origin}/${token}/stream/song-flac`);
     assert.equal(stream.body.bitDepth, 16);
     assert.equal(stream.body.sampleRate, 44100);

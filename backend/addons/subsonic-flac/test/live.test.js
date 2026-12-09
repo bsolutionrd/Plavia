@@ -57,6 +57,7 @@ test("demo Navidrome: encrypted config, search, and a real FLAC", { skip: !live 
     const search = await searchRes.json();
     const track = search.tracks.find((row) => row.format === "flac" && row.title === "Jag Off");
     assert.ok(track, "expected a FLAC row for Jag Off");
+    assert.equal(track.codec, "flac");
     assert.equal(track.audioQuality, "LOSSLESS");
     assert.equal(track.artist, "The New Deal");
     assertNoPasswordParam(track.artworkURL);
