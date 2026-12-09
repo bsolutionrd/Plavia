@@ -50,3 +50,18 @@ AGENTS.md
 
 # Claude Code session files (launch configs, worktrees)
 .claude/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+
+# Dependencies and built packages
+node_modules/
+*.ipa
+

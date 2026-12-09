@@ -1,0 +1,6 @@
+Plavia.xcodeproj/
+build/
+DerivedData/
+*.ipa
+*-whatsapp.zip
+screenshots/

@@ -1,0 +1,51 @@
+name: iOS (IPA sin firmar)
+
+# Compila la app iOS de Plavia en un runner macOS de GitHub (que ya trae
+# Xcode) y deja la .ipa SIN FIRMAR como artefacto. Esa .ipa se firma luego
+# con el kit de ios-build/ (firmar-ipa.sh) usando el perfil de desarrollo.
+#
+# Disparo: cambios en iosApp/ o en este workflow, o manual (workflow_dispatch).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iosApp/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar xcodegen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto Xcode
+        run: cd iosApp && xcodegen generate
+
+      - name: Compilar (simulador, sin firmar)
+        run: |
+          cd iosApp
+          xcodebuild -project Plavia.xcodeproj -scheme Plavia -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Archivar .ipa sin firmar
+        run: |
+          cd iosApp
+          xcodebuild -project Plavia.xcodeproj -scheme Plavia -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/Plavia.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" archive
+          APP_PATH=$(find build/Plavia.xcarchive/Products/Applications -name '*.app' -maxdepth 1)
+          mkdir -p Payload && cp -r "$APP_PATH" Payload/
+          zip -qr Plavia-1.14-unsigned.ipa Payload
+
+      - name: Subir la .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plavia-1.14-unsigned.ipa
+          path: iosApp/Plavia-1.14-unsigned.ipa

@@ -1,0 +1,14 @@
+{
+  "name": "plavia-subsonic-flac",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plavia addon that streams original FLAC from a Subsonic server.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
