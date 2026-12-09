@@ -15,6 +15,10 @@
 [![License](https://img.shields.io/github/license/bsolutionrd/Plavia?style=for-the-badge&labelColor=0d1117)](https://github.com/bsolutionrd/Plavia/blob/main/LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/bsolutionrd/Plavia/total?style=for-the-badge&labelColor=0d1117)](https://github.com/bsolutionrd/Plavia/releases)
 [![Listening now](https://perezsystems.com/plavia-stats/badge.php)](https://perezsystems.com/plavia-stats/live.php)
+<br>
+<strong>iOS</strong><br>
+[![iOS release](https://img.shields.io/badge/release-v1.22-007ec6?style=for-the-badge&labelColor=0d1117)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22)
+[![iOS downloads](https://img.shields.io/github/downloads/bsolutionrd/Plavia/ios-v1.22/total?style=for-the-badge&labelColor=0d1117&label=downloads)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.22)
 
 The live count is anonymous: only devices that are playing, with no accounts and no songs. It turns off in Settings → Privacy.
 
