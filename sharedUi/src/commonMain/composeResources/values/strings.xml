@@ -34,6 +34,17 @@
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="failed">Failed</string>
     <string name="hi_res_lossless">Hi-Res Lossless</string>
+    <string name="quality_hi_res">Hi-Res</string>
+    <string name="quality_bit_depth">%1$d bit</string>
+    <string name="quality_surround_51">5.1</string>
+    <string name="quality_multichannel">Multichannel</string>
+    <string name="quality_youtube_music">YouTube Music</string>
+    <string name="quality_detail_source">Source</string>
+    <string name="quality_detail_codec">Codec</string>
+    <string name="quality_detail_rate">Sample rate</string>
+    <string name="quality_detail_bits">Bit depth</string>
+    <string name="quality_detail_bitrate">Bitrate</string>
+    <string name="quality_detail_channels">Channels</string>
     <string name="high_quality">High quality</string>
     <string name="high_quality_upgrading">High quality, upgrading</string>
     <string name="increase_lyrics_offset">Increase lyrics offset</string>
