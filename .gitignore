@@ -47,6 +47,8 @@ AGENTS.md
 # Built packages — release APKs/bundles are handed out, never committed
 *.apk
 *.aab
+# Local release drop folder (APKs, checksums, changelogs — never committed)
+release/
 
 # Claude Code session files (launch configs, worktrees)
 .claude/
