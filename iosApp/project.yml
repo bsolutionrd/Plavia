@@ -16,8 +16,8 @@ targets:
     info:
       path: Plavia/Info.plist
       properties:
-        CFBundleShortVersionString: "1.38"
-        CFBundleVersion: "70"
+        CFBundleShortVersionString: "1.39"
+        CFBundleVersion: "71"
         CFBundleDisplayName: Plavia
         UILaunchScreen: {}
         UIBackgroundModes:
@@ -43,8 +43,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.music.plavia
-        MARKETING_VERSION: "1.38"
-        CURRENT_PROJECT_VERSION: "70"
+        MARKETING_VERSION: "1.39"
+        CURRENT_PROJECT_VERSION: "71"
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: "NO"
         SWIFT_VERSION: "5.0"
