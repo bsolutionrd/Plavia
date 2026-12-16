@@ -252,7 +252,7 @@ class DownloadStoreTest {
 
     /**
      * Named for the bytes, not the label. An addon's `aac` and `mp3` used to
-     * have nowhere to land and went to YouTube; JioSaavn's `mp4` always did.
+     * have nowhere to land and went to YouTube; another catalogue's `mp4` always did.
      */
     @Test
     fun `a source file is filed by what its opening bytes are`() {

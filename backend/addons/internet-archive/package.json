@@ -1,0 +1,14 @@
+{
+  "name": "plavia-internet-archive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plavia addon that searches and streams public FLAC from the Internet Archive.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

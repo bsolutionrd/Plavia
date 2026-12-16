@@ -5,8 +5,8 @@ package com.music.plavia.data.sources
  *
  * Fixed and small on purpose. **[rank] is the order sources are tried** — see
  * `SourceRegistry.active()`, which sorts on it — so the sources a user added
- * come first, then the legacy built-in module kind, then JioSaavn, then
- * YouTube Music. Adding a source means adding a [MusicSource]
+ * come first, then the legacy built-in module kind, then YouTube Music.
+ * Adding a source means adding a [MusicSource]
  * implementation and an entry here, which is the point — every protocol the
  * app speaks is one someone can read in this repo, and a source can't teach
  * the app a new way to behave after it ships.
@@ -26,14 +26,10 @@ enum class SourceKind(
      * Whether this kind answers quickly enough to be worth asking *before* a
      * track is played, so its copy can be pinned and cached ahead of time.
      *
-     * Measured on this device, the gap is not close: JioSaavn answers a search
-     * and hands back a stream URL in about 0.4s, while a module index takes
-     * 7-13s to walk its backends — and read-ahead runs on the track *after* the
-     * one playing, so a lookup that slow is usually still going when the
-     * listener arrives. A wasted JioSaavn resolve costs one HTTP round trip; a
-     * wasted module resolve costs a QuickJS engine, an index fetch and several
-     * backend searches. The first is worth spending speculatively and the
-     * second is not.
+     * A module index takes 7-13s to walk its backends, and read-ahead runs on
+     * the track *after* the one playing, so a lookup that slow is usually
+     * still going when the listener arrives. A wasted module resolve costs a
+     * QuickJS engine, an index fetch and several backend searches.
      *
      * False for [YOUTUBE] as well, though it *is* warmed ahead of time — that
      * happens through its own read-ahead in
@@ -125,16 +121,6 @@ enum class SourceKind(
         needsServer = true,
         canServeLossless = true,
         rank = 1,
-    ),
-
-    JIOSAAVN(
-        label = "JioSaavn",
-        detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",
-        labels = listOf("High Quality", "320kbps"),
-        needsServer = false,
-        canServeLossless = false,
-        worthPrefetching = true,
-        rank = 2,
     ),
 
     /**

@@ -513,7 +513,7 @@ object AudioCache {
      * one a source would resolve, and `#alt` against `#alt-noatmos` is the
      * Atmos setting itself. With nothing ranked above YouTube, the plain key
      * would only ever resolve the same YouTube stream, so a kept YouTube or
-     * JioSaavn copy under `#alt` is taken online too. Measured: East Side Flow
+     * another catalogue copy under `#alt` is taken online too. Measured: East Side Flow
      * cached under `#alt` while a source was ranked first, the source then
      * dropped — every online play re-resolved through InnerTubeX and wrote a
      * second, byte-identical 3.8 MB itag 251 file under the plain key, while
@@ -532,7 +532,7 @@ object AudioCache {
     }
 
     /**
-     * Whether [key]'s bytes came from YouTube or JioSaavn — see [Origin]. An
+     * Whether [key]'s bytes came from YouTube or another catalogue — see [Origin]. An
      * addon's file can sit under `#alt` too, as an Atmos or lossless rendition
      * kept from an earlier play, and is not taken here: with nothing ranked
      * above YouTube any more, the addon that served it is no longer one the
@@ -540,7 +540,7 @@ object AudioCache {
      */
     private fun isKeptOrigin(key: String): Boolean = runCatching {
         val origin = cache.getContentMetadata(key).get(META_ORIGIN, null as String?)
-        origin == Origin.YOUTUBE.name || origin == Origin.JIOSAAVN.name
+        origin == Origin.YOUTUBE.name || origin == RETIRED_ORIGIN
     }.getOrDefault(false)
 
     /**
@@ -557,7 +557,10 @@ object AudioCache {
         val key = keyFactory.buildCacheKey(DataSpec(uri))
         return runCatching { cache.getContentMetadata(key).get(META_ORIGIN, null as String?) }
             .getOrNull()
-            ?.let { name -> Origin.values().firstOrNull { it.name == name } }
+            ?.let { name ->
+                if (name == RETIRED_ORIGIN) Origin.OTHER
+                else Origin.values().firstOrNull { it.name == name }
+            }
     }
 
     /**
@@ -621,14 +624,14 @@ object AudioCache {
      * Which kind of server a cache entry's bytes came from, as recorded by
      * [recordServed].
      *
-     * [YOUTUBE] and [JIOSAAVN] are always kept on disk once a track stops
+     * [YOUTUBE] is always kept on disk once a track stops
      * playing — they are what the player reaches first, before any addon
      * has answered, so they are the copies worth having instantly next time.
      * Everything else — an addon's or a module's stream, a lossless upgrade
      * from one of them — is [OTHER]: kept when it is a whole audio file that
      * the track's own entry will read again, dropped by [dropForeignEntries]
      * otherwise. See [keepsAddonCopy]. None of it is read ahead whole the way
-     * YouTube's and JioSaavn's are ([fetchWhole]): an addon's file is filled by
+     * YouTube's and another catalogue's are ([fetchWhole]): an addon's file is filled by
      * being played, past the one head [prefetchDirect] takes so the next track
      * can start on time.
      *
@@ -636,10 +639,10 @@ object AudioCache {
      * listed only once the player has actually played the track from it
      * ([META_PLAYED]) — not for Automix's own YouTube Opus copy
      * ([META_ANALYSIS]), which is a separate download made for analysis even
-     * while the track plays from JioSaavn or an addon, and not for read-ahead
+     * while the track plays from another catalogue or an addon, and not for read-ahead
      * of a track the queue never reached.
      */
-    enum class Origin { YOUTUBE, JIOSAAVN, OTHER }
+    enum class Origin { YOUTUBE, OTHER }
 
     /** One track in the Cached songs folder. */
     data class CachedSong(
@@ -798,27 +801,13 @@ object AudioCache {
     }
 
     /**
-     * Whose file [servedUrl] is.
-     *
-     * The host settles it for the two kinds that are kept: YouTube only ever
-     * hands out googlevideo URLs and JioSaavn its own CDN. The source that was
-     * chosen is the fallback, for a JioSaavn URL on a host this doesn't know
-     * — read in the same order the resolver answers in: an upgrade's stream,
-     * then a source-backed track's own source, then the choice already
-     * serving the track. Anything not positively one of the two is [Origin.OTHER].
+     * Whose file [servedUrl] is. YouTube only ever hands out googlevideo URLs.
+     * Anything else is [Origin.OTHER].
      */
+    @Suppress("UNUSED_PARAMETER")
     private fun originOf(uri: Uri, mediaId: String, servedUrl: String): Origin {
         val host = runCatching { Uri.parse(servedUrl).host }.getOrNull()?.lowercase(Locale.ROOT).orEmpty()
-        if (host.endsWith("googlevideo.com") || host.endsWith("youtube.com")) return Origin.YOUTUBE
-        if (host.endsWith("saavncdn.com") || host.endsWith("jiosaavn.com")) return Origin.JIOSAAVN
-        val upgrade = QualityUpgrade.forcedStream(uri)
-        val configId = when {
-            upgrade != null -> upgrade.sourceConfigId
-            uri.getQueryParameter("s") != null -> uri.getQueryParameter("s")
-            else -> StreamChoice.of(mediaId)?.sourceConfigId
-        }
-        val kind = configId?.let { SourceRegistry.config(it)?.kind }
-        return if (kind == SourceKind.JIOSAAVN) Origin.JIOSAAVN else Origin.OTHER
+        return if (host.endsWith("googlevideo.com") || host.endsWith("youtube.com")) Origin.YOUTUBE else Origin.OTHER
     }
 
     /** Writes what the folder shows about a track into [mutations]. */
@@ -836,7 +825,7 @@ object AudioCache {
     }
 
     /**
-     * Every track the player has played from YouTube or JioSaavn audio that is
+     * Every track the player has played from YouTube or another catalogue audio that is
      * still on disk, most recently used first — what the Cached songs folder
      * lists. Only the entries playback read from count; see [Origin].
      *
@@ -858,7 +847,10 @@ object AudioCache {
         for (key in cache.keys) {
             val meta = runCatching { cache.getContentMetadata(key) }.getOrNull() ?: continue
             val origin = meta.get(META_ORIGIN, null as String?)
-                ?.let { runCatching { Origin.valueOf(it) }.getOrNull() }
+                ?.let { raw ->
+                    if (raw == RETIRED_ORIGIN) Origin.OTHER
+                    else runCatching { Origin.valueOf(raw) }.getOrNull()
+                }
                 ?: continue
             if (meta.get(META_PLAYED, null as String?) == null) continue
             val mediaId = meta.get(META_MEDIA_ID, null as String?) ?: continue
@@ -1135,7 +1127,6 @@ object AudioCache {
     private val Origin.label: String
         get() = when (this) {
             Origin.YOUTUBE -> SourceKind.YOUTUBE.label
-            Origin.JIOSAAVN -> SourceKind.JIOSAAVN.label
             Origin.OTHER -> "Addon"
         }
 
@@ -1145,6 +1136,8 @@ object AudioCache {
     }
 
     private const val META_ORIGIN = "bc_origin"
+    /** Cache rows written by the built-in catalogue this build no longer speaks. */
+    private const val RETIRED_ORIGIN = "JIOSAAVN"
     private const val META_MEDIA_ID = "bc_media_id"
     private const val META_TITLE = "bc_title"
     private const val META_ARTIST = "bc_artist"
@@ -1343,7 +1336,7 @@ object AudioCache {
      * cut the song's audio from — and the URI to open it with.
      *
      * Always the Opus, whatever playback is using: Direct Source Stream, a
-     * source ranked above YouTube, JioSaavn or a lossless upgrade. The key is
+     * source ranked above YouTube, another catalogue or a lossless upgrade. The key is
      * pinned to the plain `videoId` entry — the one reserved for YouTube's
      * Opus, filled by Automix's analysis and by any play that wasn't
      * substituted — rather than derived by [keyFactory], which would name the
@@ -1930,7 +1923,7 @@ object AudioCache {
                 }
                 fetch(
                     cacheKey = videoId,
-                    // Do not inherit a JioSaavn/lossless StreamChoice from
+                    // Do not inherit a another catalogue/lossless StreamChoice from
                     // playback. The base key is reserved for the lightweight
                     // YouTube Opus copy used by Automix analysis.
                     uri = Uri.parse(AutomixAnalysisSource.opusUri(videoId)),

@@ -65,7 +65,7 @@ fun libraryLinks(downloadsOnly: Boolean = false): List<LibraryLink> {
             "local:all",
         ),
         // Opt-in from Settings → Storage: what the song cache is holding from
-        // YouTube and JioSaavn. See [com.music.plavia.playback.AudioCache.cachedSongs].
+        // YouTube and another catalogue. See [com.music.plavia.playback.AudioCache.cachedSongs].
         link(
             stringResource(R.string.cached_songs),
             stringResource(R.string.cached_songs_subtitle),
