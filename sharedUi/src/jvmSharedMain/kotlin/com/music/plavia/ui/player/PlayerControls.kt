@@ -32,6 +32,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -123,6 +125,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.music.plavia.data.PlayingQuality
+import com.music.plavia.data.QualityTier
+import com.music.plavia.data.QualityWords
+import com.music.plavia.data.playingQuality
 import com.music.plavia.ui.components.LINE_FADE
 import com.music.plavia.ui.graphics.fadingEdges
 import com.music.plavia.ui.haptics.Haptic
@@ -133,7 +140,6 @@ import com.music.plavia.data.NerdStats
 import com.music.plavia.data.PlaybackNotices
 import com.music.plavia.data.listentogether.PartyMember
 import com.music.plavia.data.settings.TrackAnalysisState
-import com.music.plavia.data.settings.AudioQuality
 import com.music.plavia.data.model.Song
 import com.music.plavia.playback.AutoMixVisualPhase
 import java.util.Locale
@@ -363,20 +369,7 @@ internal fun PlaybackQualityLabel(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val wifiQuality by PlayerSettings.audioQualityWifi.collectAsStateWithLifecycle()
-    val cellularQuality by PlayerSettings.audioQualityCellular.collectAsStateWithLifecycle()
-    val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
-    val ceilingOverride by PlayerSettings.streamCeilingOverride.collectAsStateWithLifecycle()
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    // Whether this playback session is even asking for a lossless stream — the
-    // same computation SourceResolver.requestForNow() makes, mirrored here so
-    // "Loading lossless" only appears when a lossless fetch is actually in
-    // flight, not on every buffering YouTube track. Override included: while
-    // the watch caps the stream nothing lossless is being looked for.
-    val chosenQuality = if (metered == true) cellularQuality else wifiQuality
-    val effectiveQuality = ceilingOverride
-        ?.takeIf { it.ordinal < chosenQuality.ordinal }
-        ?: chosenQuality
     // Whether a module is still racing YouTube for this exact track — see
     // [NerdStats.racingLossless]. YouTube can win that race and already be
     // playing while the module lookup is still running detached, and the badge
@@ -456,7 +449,6 @@ internal fun PlaybackQualityLabel(
     LosslessOrStats(
         isLoading = isLoading,
         stillRacing = showRace && !isLoading && song.videoId in racingLossless,
-        losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
         nerdStats = nerdStats,
         modifier = modifier,
     )
@@ -2218,72 +2210,141 @@ private fun formatTime(ms: Long): String {
 private fun LosslessOrStats(
     isLoading: Boolean,
     stillRacing: Boolean,
-    losslessRequested: Boolean,
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
 ) {
-    when {
-        // Still resolving — either the player itself is buffering, or a
-        // module is still racing YouTube for this track in the background
-        // (see [NerdStats.racingLossless]) even though YouTube already won
-        // and is audible. Either way nothing measured yet to confirm with,
-        // so this is a statement of intent, not a result — no shimmer, so
-        // it never reads as "confirmed" before it is.
-        // [stillRacing] on its own, not gated on the lossless preference: a
-        // module outranks YouTube on the strength of the source order alone,
-        // so the lookup runs — and can come back lossless — with that switch
-        // off. Gating this on it left the badge blank through the wait and
-        // then jumped straight to "Hi-Res Lossless".
-        // The [isLoading] half is gated on `nerdStats == null` rather than
-        // `nerdStats?.isLossless != true`: `isLoading` is just
-        // `STATE_BUFFERING`, which a seek trips for a track whose quality
-        // question was already settled — swallowing back into cache still
-        // rebuffers. Gating on `!= true` read that rebuffer as "resolving"
-        // again and flashed "Upgrading Quality" over a track already known
-        // to be, say, Hi-Quality with no lossless copy anywhere. Once
-        // [nerdStats] exists there is something measured to show instead, so
-        // only a genuinely unmeasured track — or a real race via
-        // [stillRacing] — earns this label.
-        (stillRacing && !isLoading && nerdStats?.isLossless != true) -> LosslessLabel(
-            text = stringResource(Res.string.upgrading_quality),
-            iconPainter = painterResource(Res.drawable.ic_lossless),
-            // Breathes for as long as the search runs: a wait, not a result,
-            // and the one badge state that is still going to change.
-            pulsing = true,
-            animated = false,
+    val words = QualityWords(
+        lossless = stringResource(Res.string.lossless),
+        hiRes = stringResource(Res.string.quality_hi_res),
+        mono = stringResource(Res.string.mono),
+        stereo = stringResource(Res.string.stereo),
+        surround51 = stringResource(Res.string.quality_surround_51),
+        multichannel = stringResource(Res.string.quality_multichannel),
+    )
+    // A new song with nothing measured yet, or a better source still being
+    // looked for. A rebuffer of a song whose format is already known is not
+    // this: [isLoading] is also STATE_BUFFERING, which a seek trips.
+    val upgrading = (isLoading && nerdStats == null) ||
+        (stillRacing && !isLoading && nerdStats?.isLossless != true)
+    val quality = if (upgrading) null else nerdStats?.playingQuality()
+    val bitLabel = quality?.bitDepth?.takeIf { it > 0 && quality.tier != QualityTier.LOSSY }
+        ?.let { stringResource(Res.string.quality_bit_depth, it) }
+    val channelLabel = quality?.channels?.takeIf { it > 0 && quality.tier == QualityTier.LOSSY }
+        ?.let { words.channels(it) }
+    val line = quality?.line(words, bitLabel, channelLabel)?.takeIf { it.isNotBlank() }
+    var detail by remember { mutableStateOf<PlayingQuality?>(null) }
+    val target: QualityBadge? = when {
+        upgrading -> QualityBadge.Upgrading
+        line != null && quality != null -> QualityBadge.Ready(line, quality)
+        else -> null
+    }
+    if (target != null) {
+        AnimatedContent(
+            targetState = target,
             modifier = modifier,
-        )
-        nerdStats?.isLossless == true -> LosslessLabel(
-            // Same line Tidal, Qobuz and Apple Music draw it at — see
-            // [NerdStats.Snapshot.isHiRes].
-            text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
-            iconPainter = painterResource(Res.drawable.ic_lossless),
-            // Shimmer is reserved for the thing that was asked for and
-            // confirmed. It is what makes the badge read as an achievement
-            // rather than a label, which only one of these two is.
-            animated = true,
-            modifier = modifier,
-        )
-        nerdStats?.isDolbyAtmos == true -> LosslessLabel(
-            text = "Dolby Atmos",
-            animated = true,
-            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
-            modifier = modifier,
-        )
-        // Lossy, but the good end of lossy — a module's 320kbps tier, which
-        // for a great many tracks is the best copy that exists anywhere the
-        // app can reach. See [NerdStats.Snapshot.isHiQuality].
-        nerdStats?.isHiQuality == true -> LosslessLabel(
-            text = stringResource(Res.string.high_quality),
-            animated = false,
-            iconPainter = rememberVectorPainter(Icons.Rounded.Headphones),
-            // A Material glyph's own size is 24dp; the badge's are drawn small.
-            iconSize = 13.dp,
-            modifier = modifier,
-        )
-        // Below that, no badge: "Medium Quality" and "Data Saver" are gone.
-        // The space under the bar is kept for what is worth announcing.
-        else -> {}
+            transitionSpec = {
+                if (initialState is QualityBadge.Upgrading && targetState is QualityBadge.Ready) {
+                    fadeIn(tween(QUALITY_FADE_MS)) togetherWith fadeOut(tween(QUALITY_FADE_MS))
+                } else {
+                    EnterTransition.None togetherWith ExitTransition.None
+                }
+            },
+            contentAlignment = Alignment.Center,
+            label = "qualityBadge",
+        ) { badge ->
+            when (badge) {
+                QualityBadge.Upgrading -> LosslessLabel(
+                    text = stringResource(Res.string.upgrading_quality),
+                    iconPainter = painterResource(Res.drawable.ic_lossless),
+                    pulsing = true,
+                    animated = false,
+                )
+                is QualityBadge.Ready -> QualityLine(
+                    text = badge.text,
+                    onClick = { detail = badge.quality },
+                )
+            }
+        }
+    }
+    detail?.let { shown ->
+        QualityDetailDialog(quality = shown, words = words, onDismiss = { detail = null })
+    }
+}
+
+private sealed interface QualityBadge {
+    data object Upgrading : QualityBadge
+    data class Ready(val text: String, val quality: PlayingQuality) : QualityBadge
+}
+
+private const val QUALITY_FADE_MS = 300
+
+/** The measured line, in the upgrading label's type and colour, without its icon. */
+@Composable
+private fun QualityLine(text: String, onClick: () -> Unit) {
+    val chrome = LocalPlayerChrome.current
+    val dodged = chrome && SCRUBBER_LABELS_DODGED
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+        ),
+        color = if (dodged) brightRowInk() else chromeWhite(0.45f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 64.dp)
+            .then(if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome))
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun QualityDetailDialog(
+    quality: PlayingQuality,
+    words: QualityWords,
+    onDismiss: () -> Unit,
+) {
+    val source = quality.sourceName?.let { name ->
+        if (name.equals("YouTube", ignoreCase = true) || name.equals("YouTube Music", ignoreCase = true)) {
+            stringResource(Res.string.quality_youtube_music)
+        } else {
+            name
+        }
+    }
+    val rows = listOfNotNull(
+        source?.let { stringResource(Res.string.quality_detail_source) to it },
+        quality.codec?.let { stringResource(Res.string.quality_detail_codec) to it },
+        quality.rateLabel()?.let { stringResource(Res.string.quality_detail_rate) to it },
+        quality.bitDepth?.takeIf { it > 0 }?.let {
+            stringResource(Res.string.quality_detail_bits) to stringResource(Res.string.quality_bit_depth, it)
+        },
+        quality.bitrateKbps?.takeIf { it > 0 }?.let { stringResource(Res.string.quality_detail_bitrate) to "$it kbps" },
+        quality.channels?.takeIf { it > 0 }?.let { stringResource(Res.string.quality_detail_channels) to words.channels(it) },
+    )
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xF21A1A1E))
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            rows.forEach { (label, value) ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+        }
     }
 }
 

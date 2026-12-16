@@ -1,0 +1,51 @@
+# Plavia iOS - especificacion del proyecto Xcode (xcodegen).
+# Generar con: brew install xcodegen && xcodegen generate
+# El .xcodeproj resultante NO se sube al repo; se regenera.
+name: Plavia
+options:
+  bundleIdPrefix: com.music.plavia
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: es
+targets:
+  Plavia:
+    type: application
+    platform: iOS
+    sources:
+      - Plavia
+    info:
+      path: Plavia/Info.plist
+      properties:
+        CFBundleShortVersionString: "1.22"
+        CFBundleVersion: "54"
+        CFBundleDisplayName: Plavia
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSAppleMusicUsageDescription: Plavia muestra la música que ya tienes en este iPhone.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.music.plavia
+            CFBundleURLSchemes:
+              - plavia
+        LSApplicationQueriesSchemes:
+          - spotify
+          - googleyoutube
+          - youtube
+        CFBundleIcons:
+          CFBundleAlternateIcons:
+            DarkifyColor:
+              CFBundleIconFiles:
+                - DarkifyColor60x60
+              UIPrerenderedIcon: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.music.plavia
+        MARKETING_VERSION: "1.22"
+        CURRENT_PROJECT_VERSION: "54"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: "NO"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"

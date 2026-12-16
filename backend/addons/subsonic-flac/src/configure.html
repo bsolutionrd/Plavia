@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subsonic FLAC · Plavia</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #12140f;
+      --card: #1c2018;
+      --line: #31382c;
+      --text: #e8eedf;
+      --muted: #a3ad98;
+      --accent: #d6e38a;
+      --danger: #ffb4a8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 16px/1.45 ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main {
+      max-width: 36rem;
+      margin: 0 auto;
+      padding: 3rem 1.25rem 4rem;
+    }
+    h1 { font-size: 1.6rem; font-weight: 650; margin: 0 0 0.4rem; }
+    p { margin: 0 0 1rem; color: var(--muted); }
+    form {
+      display: grid;
+      gap: 0.85rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem;
+    }
+    label { display: grid; gap: 0.35rem; font-size: 0.92rem; }
+    input {
+      width: 100%;
+      font: inherit;
+      color: var(--text);
+      background: #10130e;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.65rem 0.7rem;
+    }
+    button, .copy {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      background: var(--accent);
+      color: #1a1e12;
+      font-weight: 650;
+    }
+    .result { display: none; gap: 0.6rem; margin-top: 1rem; }
+    .result.show { display: grid; }
+    .error { color: var(--danger); min-height: 1.2rem; margin: 0.6rem 0 0; }
+    code { color: var(--text); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Subsonic FLAC</h1>
+    <p>Genera la URL del complemento para tu Navidrome, Gonic o Airsonic. En Plavia: Añadir un complemento, pégala y pulsa Probar.</p>
+    <form id="form">
+      <label>URL del servidor
+        <input id="server" name="server" type="url" inputmode="url" autocomplete="url" placeholder="https://demo.navidrome.org" required>
+      </label>
+      <label>Usuario
+        <input id="username" name="username" autocomplete="username" placeholder="demo" required>
+      </label>
+      <label>Contraseña
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="demo">
+      </label>
+      <button type="submit">Generar URL del complemento</button>
+    </form>
+    <p class="error" id="error" role="alert"></p>
+    <div class="result" id="result">
+      <label>URL del complemento
+        <input id="addon-url" readonly>
+      </label>
+      <button class="copy" id="copy" type="button">Copiar</button>
+      <p>La URL solo lleva la configuración cifrada. La contraseña no va dentro, ni en claro ni codificada. Quien tenga la URL puede usar tu biblioteca a través de este servicio. El audio se pide con el token <code>t</code> y la sal <code>s</code> de Subsonic.</p>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector("#form");
+    const error = document.querySelector("#error");
+    const result = document.querySelector("#result");
+    const output = document.querySelector("#addon-url");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      result.classList.remove("show");
+      const button = form.querySelector("button");
+      button.disabled = true;
+      try {
+        const response = await fetch("/configure", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            server: document.querySelector("#server").value,
+            username: document.querySelector("#username").value,
+            password: document.querySelector("#password").value,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudo generar la URL");
+        output.value = data.manifestUrl;
+        result.classList.add("show");
+        output.focus();
+        output.select();
+      } catch (err) {
+        error.textContent = err.message || "No se pudo generar la URL";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.querySelector("#copy").addEventListener("click", async () => {
+      output.select();
+      try {
+        await navigator.clipboard.writeText(output.value);
+        document.querySelector("#copy").textContent = "Copiada";
+      } catch {
+        document.querySelector("#copy").textContent = "Selecciona y copia";
+      }
+    });
+  </script>
+</body>
+</html>

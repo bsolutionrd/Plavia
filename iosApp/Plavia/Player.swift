@@ -1,0 +1,481 @@
+import Foundation
+import AVFoundation
+import MediaPlayer
+
+// MARK: - Reproductor (AVPlayer + cola + Now Playing + controles remotos)
+//
+// Radio: al terminar la cola, pide más canciones con /next (mix RDAMVM).
+// Temporizador: apaga la reproducción a los 15/30/45/60 minutos o al
+// terminar la canción. Cada canción que empieza a sonar queda en el
+// historial de la biblioteca.
+
+@MainActor
+final class PlayerManager: ObservableObject {
+    static let shared = PlayerManager()
+
+    enum RepeatMode: String, CaseIterable {
+        case off = "No repetir"
+        case all = "Repetir todo"
+        case one = "Repetir una"
+    }
+
+    @Published var queue: [Song] = []
+    @Published var currentIndex: Int?
+    @Published var isPlaying = false {
+        didSet {
+            LiveStats.shared.onPlaybackChanged(isPlaying: isPlaying)
+        }
+    }
+    @Published var progress: Double = 0
+    @Published var duration: Double = 0
+    @Published var isLoading = false
+    @Published var shuffle = false
+    @Published var repeatMode: RepeatMode = .off
+    @Published var radioMode = false
+    @Published var sleepTimer: SleepTimerOption = .off
+    @Published var sleepTimerRemaining: TimeInterval?
+
+    var currentSong: Song? {
+        guard let i = currentIndex, queue.indices.contains(i) else { return nil }
+        return queue[i]
+    }
+
+    var volume: Float { player.volume }
+
+    /// Enlace para compartir la canción que suena.
+    var shareURL: URL? {
+        guard let song = currentSong else { return nil }
+        return URL(string: "https://music.youtube.com/watch?v=\(song.videoId)")
+    }
+
+    private let player = AVPlayer()
+    private var timeObserver: Any?
+    private var sleepWorkItem: DispatchWorkItem?
+    private var extendingQueue = false
+
+    private init() {
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] time in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.progress = time.seconds
+                if let d = self.player.currentItem?.duration.seconds, d.isFinite { self.duration = d }
+                if let end = self.sleepEnd {
+                    self.sleepTimerRemaining = max(0, end.timeIntervalSinceNow)
+                }
+            }
+        }
+        NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.handleEnded() }
+        }
+        setupRemoteCommands()
+    }
+
+    private var sleepEnd: Date?
+
+    // MARK: - Cola
+
+    func play(_ song: Song, in queue: [Song]? = nil) {
+        radioMode = false
+        if let queue { self.queue = queue }
+        else if !self.queue.contains(song) { self.queue.append(song) }
+        guard let idx = self.queue.firstIndex(of: song) else { return }
+        currentIndex = idx
+        loadCurrent()
+    }
+
+    private func applyPlaybackDetails(_ json: [String: Any], videoId: String) {
+        guard var updated = currentSong, updated.videoId == videoId else { return }
+        let details = json["videoDetails"] as? [String: Any]
+        if let title = details?["title"] as? String, !title.isEmpty { updated.title = title }
+        if let author = details?["author"] as? String, !author.isEmpty { updated.artist = author }
+        let seconds = TimeInterval(Int((details?["lengthSeconds"] as? String) ?? "") ?? 0)
+        if seconds > 0 { updated.duration = seconds }
+        if updated.thumbnailURL == nil {
+            updated.thumbnailURL = URL(string: "https://i.ytimg.com/vi/\(videoId)/hqdefault.jpg")
+        }
+        if let index = currentIndex, queue.indices.contains(index) {
+            queue[index] = updated
+        }
+        if seconds > 0 { duration = seconds }
+    }
+
+    func playQueue(_ songs: [Song], startAt index: Int = 0) {
+        radioMode = false
+        queue = songs
+        currentIndex = songs.indices.contains(index) ? index : nil
+        loadCurrent()
+    }
+
+    /// Un mix de Radio suena solo: la cola de su lista RDTMAK (nextPlaylist,
+    /// como Android) y, si no hay sesión, una estación real de YouTube Music.
+    func playNamedMix(_ name: String) async -> Bool {
+        if Self.mixKey(name) == "liked" {
+            return await playAccountLikes()
+        }
+        for attempt in 0..<3 {
+            if Task.isCancelled { return false }
+            if await playNamedMixOnce(name) { return true }
+            if attempt < 2 {
+                try? await Task.sleep(nanoseconds: UInt64(attempt + 1) * 700_000_000)
+            }
+        }
+        return false
+    }
+
+    private func playAccountLikes() async -> Bool {
+        for attempt in 0..<3 {
+            if Task.isCancelled { return false }
+            if let page = try? await InnerTube.shared.browseDetail(browseId: "FEmusic_liked_videos"), !page.songs.isEmpty {
+                playQueue(page.songs)
+                return true
+            }
+            if attempt < 2 { try? await Task.sleep(nanoseconds: 700_000_000) }
+        }
+        return false
+    }
+
+    private func playNamedMixOnce(_ name: String) async -> Bool {
+        let key = Self.mixKey(name)
+        let accountMixes = await InnerTube.shared.mixedForYou()
+        if let match = accountMixes.first(where: { Self.mixKey($0.title) == key }) {
+            if await playPlaylist(match) { return true }
+        }
+        let queryList = Self.mixQueries(key)
+        for query in queryList {
+            guard let results = try? await InnerTube.shared.searchTyped(query: query) else { continue }
+            let songs = results.compactMap { result -> Song? in
+                if case .song(let song) = result { return song }
+                return nil
+            }
+            let picked = songs.first { song in
+                guard let duration = song.duration else { return false }
+                return duration > 45 && duration < 600
+            } ?? songs.first { song in
+                !song.title.lowercased().contains("mix")
+            }
+            if let picked {
+                startRadio(from: picked)
+                return true
+            }
+        }
+        return false
+    }
+
+    func clearPlayback() {
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        queue = []
+        currentIndex = nil
+        isPlaying = false
+        progress = 0
+        duration = 0
+        radioMode = false
+    }
+
+    private func playPlaylist(_ item: BrowseItem) async -> Bool {
+        let playlistId = item.browseId.hasPrefix("VL") ? String(item.browseId.dropFirst(2)) : item.browseId
+        if let songs = try? await InnerTube.shared.nextPlaylistQueue(playlistId: playlistId), !songs.isEmpty {
+            radioMode = true
+            queue = songs
+            currentIndex = 0
+            loadCurrent()
+            return true
+        }
+        if let page = try? await InnerTube.shared.browseDetail(browseId: item.browseId), !page.songs.isEmpty {
+            radioMode = true
+            playQueue(page.songs)
+            return true
+        }
+        return false
+    }
+
+    private static func mixKey(_ name: String) -> String {
+        let folded = name.folding(options: .diacriticInsensitive, locale: .current).lowercased()
+        if folded.contains("super") { return "super" }
+        if folded.contains("descubr") || folded.contains("discover") { return "discover" }
+        if folded.contains("novedad") || folded.contains("new release") { return "new" }
+        if folded.contains("tema") || folded.contains("replay") { return "replay" }
+        if folded.contains("archivo") || folded.contains("archive") { return "archive" }
+        if folded.contains("gusta") || folded.contains("liked") { return "liked" }
+        return folded
+    }
+
+    private static func mixQueries(_ key: String) -> [String] {
+        switch key {
+        case "super": return ["my supermix", "reggaeton hits"]
+        case "discover": return ["discover mix", "pop hits"]
+        case "new": return ["new music", "new songs"]
+        case "replay": return ["throwback hits", "hits 2010"]
+        case "archive": return ["classic hits", "old songs"]
+        case "liked": return ["songs you like", "top songs"]
+        default: return [key]
+        }
+    }
+
+    /// Empieza una radio desde una canción: la canción + su mix RDAMVM.
+    /// Al acabarse la cola, la radio pide más con /next.
+    func startRadio(from song: Song) {
+        isLoading = true
+        Task {
+            do {
+                let (radioQueue, _, _) = try await InnerTube.shared.nextQueue(videoId: song.videoId)
+                var full = [song]
+                full.append(contentsOf: radioQueue.filter { $0.videoId != song.videoId })
+                queue = full
+                currentIndex = 0
+                radioMode = true
+                loadCurrent()
+            } catch {
+                isLoading = false
+                print("No se pudo iniciar la radio: \(error)")
+                play(song)
+            }
+        }
+    }
+
+    private func loadCurrent() {
+        guard let song = currentSong else { return }
+        isLoading = true
+        progress = 0
+        duration = song.duration ?? 0
+        Task {
+            do {
+                let url: URL
+                if song.isDownloaded, let path = song.localPath {
+                    if path.contains("://") {
+                        url = URL(string: path) ?? URL(fileURLWithPath: path)
+                    } else {
+                        url = URL(fileURLWithPath: path)
+                    }
+                } else {
+                    let quality = AudioQuality(rawValue: UserDefaults.standard.string(forKey: "audioQuality") ?? "Alta") ?? .high
+                    let json = try await InnerTube.shared.playerJSON(for: song.videoId)
+                    self.applyPlaybackDetails(json, videoId: song.videoId)
+                    url = try await InnerTube.shared.streamURL(inResponse: json, quality: quality)
+                }
+                let item = AVPlayerItem(url: url)
+                player.replaceCurrentItem(with: item)
+                player.play()
+                isPlaying = true
+                isLoading = false
+                LibraryStore.shared.recordPlayed(song)
+                updateNowPlaying()
+            } catch {
+                isLoading = false
+                print("No se pudo cargar la cancion: \(error)")
+                next()
+            }
+        }
+    }
+
+    // MARK: - Controles
+
+    func togglePlayPause() {
+        if isPlaying { player.pause(); isPlaying = false }
+        else { player.play(); isPlaying = true }
+        updateNowPlaying()
+    }
+
+    func next() {
+        guard !queue.isEmpty else { return }
+        if repeatMode == .one {
+            player.seek(to: .zero)
+            player.play()
+            isPlaying = true
+            return
+        }
+        if shuffle {
+            if queue.count <= 1 {
+                extendRelated()
+                return
+            }
+            var nextIndex = Int.random(in: 0..<queue.count)
+            if let current = currentIndex, queue.count > 1 {
+                while nextIndex == current {
+                    nextIndex = Int.random(in: 0..<queue.count)
+                }
+            }
+            currentIndex = nextIndex
+        } else if let i = currentIndex {
+            if i + 1 < queue.count {
+                currentIndex = i + 1
+            } else if repeatMode == .all {
+                currentIndex = 0
+            } else {
+                // Una sola canción o fin de cola: pide relacionadas (como AutoPlay).
+                extendRelated()
+                return
+            }
+        } else {
+            extendRelated()
+            return
+        }
+        loadCurrent()
+    }
+
+    /// Al acabar la cola, pide el mix RDAMVM de la canción que suena.
+    private func extendRelated() {
+        guard !extendingQueue, let seed = currentSong else {
+            if !extendingQueue { isPlaying = false }
+            return
+        }
+        extendingQueue = true
+        isLoading = true
+        radioMode = true
+        Task {
+            defer { extendingQueue = false }
+            do {
+                let (more, _, _) = try await InnerTube.shared.nextQueue(videoId: seed.videoId)
+                let known = Set(queue.map(\.videoId))
+                let fresh = more.filter { !known.contains($0.videoId) }
+                if fresh.isEmpty {
+                    isLoading = false
+                    isPlaying = false
+                    return
+                }
+                queue.append(contentsOf: fresh)
+                currentIndex = queue.count - fresh.count
+                loadCurrent()
+            } catch {
+                isLoading = false
+                isPlaying = false
+            }
+        }
+    }
+
+    func previous() {
+        if progress > 5 {
+            player.seek(to: .zero)
+            progress = 0
+            return
+        }
+        guard let i = currentIndex, i > 0 else {
+            player.seek(to: .zero)
+            progress = 0
+            return
+        }
+        currentIndex = i - 1
+        loadCurrent()
+    }
+
+    func seek(to seconds: Double) {
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+        progress = seconds
+        updateNowPlaying()
+    }
+
+    func setVolume(_ v: Double) {
+        player.volume = Float(v)
+    }
+
+    func cycleRepeatMode() {
+        switch repeatMode {
+        case .off: repeatMode = .all
+        case .all: repeatMode = .one
+        case .one: repeatMode = .off
+        }
+    }
+
+    // MARK: - Temporizador de apagado
+
+    func setSleepTimer(_ option: SleepTimerOption) {
+        sleepWorkItem?.cancel()
+        sleepWorkItem = nil
+        sleepEnd = nil
+        sleepTimerRemaining = nil
+        sleepTimer = option
+        switch option {
+        case .off, .endOfSong:
+            break
+        default:
+            guard let minutes = option.minutes else { break }
+            sleepEnd = Date().addingTimeInterval(minutes * 60)
+            sleepTimerRemaining = minutes * 60
+            let work = DispatchWorkItem { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.player.pause()
+                    self?.isPlaying = false
+                    self?.sleepTimer = .off
+                    self?.sleepEnd = nil
+                    self?.sleepTimerRemaining = nil
+                    self?.updateNowPlaying()
+                }
+            }
+            sleepWorkItem = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + minutes * 60, execute: work)
+        }
+    }
+
+    private func handleEnded() {
+        if sleepTimer == .endOfSong {
+            player.pause()
+            isPlaying = false
+            sleepTimer = .off
+            updateNowPlaying()
+            return
+        }
+        if repeatMode == .one {
+            player.seek(to: .zero)
+            player.play()
+            isPlaying = true
+        } else {
+            next()
+        }
+    }
+
+    // MARK: - Now Playing + controles remotos
+
+    private func updateNowPlaying() {
+        guard let song = currentSong else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: song.title,
+            MPMediaItemPropertyArtist: song.artist,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: progress,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
+        ]
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        if let thumb = song.thumbnailURL {
+            Task {
+                if let (data, _) = try? await URLSession.shared.data(from: thumb),
+                   let image = UIImage(data: data) {
+                    let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                    info[MPMediaItemPropertyArtwork] = artwork
+                    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+                }
+            }
+        }
+    }
+
+    private func setupRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.isEnabled = true
+        center.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor in
+                self?.player.play()
+                self?.isPlaying = true
+                self?.updateNowPlaying()
+            }
+            return .success
+        }
+        center.pauseCommand.isEnabled = true
+        center.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in
+                self?.player.pause()
+                self?.isPlaying = false
+                self?.updateNowPlaying()
+            }
+            return .success
+        }
+        center.nextTrackCommand.isEnabled = true
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.next() }
+            return .success
+        }
+        center.previousTrackCommand.isEnabled = true
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.previous() }
+            return .success
+        }
+    }
+}
