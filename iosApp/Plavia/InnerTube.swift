@@ -1024,7 +1024,11 @@ final class InnerTube {
         let adaptive = streamingData["adaptiveFormats"] as? [[String: Any]] ?? []
         let audio = adaptive.filter { format in
             let mime = ((format["mimeType"] as? String) ?? "").lowercased()
-            return mime.hasPrefix("audio/") && (mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a"))
+            // Android StreamResolver: m4a + webm/opus.
+            return mime.hasPrefix("audio/") && (
+                mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a")
+                    || mime.contains("webm") || mime.contains("opus")
+            )
         }
         for wanted in [140, 139, 141] {
             if let format = audio.first(where: { formatItag($0) == wanted }),
@@ -1109,7 +1113,11 @@ final class InnerTube {
         let adaptive = streamingData["adaptiveFormats"] as? [[String: Any]] ?? []
         let audio = adaptive.filter { format in
             let mime = ((format["mimeType"] as? String) ?? "").lowercased()
-            return mime.hasPrefix("audio/") && (mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a"))
+            // Android StreamResolver: m4a + webm/opus.
+            return mime.hasPrefix("audio/") && (
+                mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a")
+                    || mime.contains("webm") || mime.contains("opus")
+            )
         }
         for itag in quality.itagPreference {
             if let f = audio.first(where: { formatItag($0) == itag }),

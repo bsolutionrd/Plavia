@@ -34,6 +34,13 @@ final class PlayerManager: ObservableObject {
     @Published var radioMode = false
     @Published var sleepTimer: SleepTimerOption = .off
     @Published var sleepTimerRemaining: TimeInterval?
+    /// Etiqueta de calidad (Android LosslessOrStats / PlayingQuality).
+    @Published var playingQuality: PlayingQuality?
+    @Published var isUpgradingQuality = false
+
+    private var claimedFormat: StreamClaimedFormat?
+    private var qualitySourceName: String?
+    private var itemStatusObserver: NSKeyValueObservation?
 
     var currentSong: Song? {
         guard let i = currentIndex, queue.indices.contains(i) else { return nil }
@@ -236,24 +243,90 @@ final class PlayerManager: ObservableObject {
     private func loadCurrent() {
         guard let song = currentSong else { return }
         isLoading = true
+        isUpgradingQuality = true
+        playingQuality = nil
+        claimedFormat = nil
+        qualitySourceName = nil
+        itemStatusObserver = nil
         progress = 0
         duration = song.duration ?? 0
         Task {
             do {
                 let url: URL
+                var claimed: StreamClaimedFormat?
+                var sourceName: String?
                 if song.isDownloaded, let path = song.localPath {
                     if path.contains("://") {
                         url = URL(string: path) ?? URL(fileURLWithPath: path)
                     } else {
                         url = URL(fileURLWithPath: path)
                     }
+                    let lower = path.lowercased()
+                    if lower.contains("archive.org") || lower.hasSuffix(".flac") {
+                        // Misma info que suele mandar el /stream del complemento IA (flac1644/24).
+                        let rate: Int? = {
+                            if lower.contains("flac2448") || lower.contains("96k") { return 96_000 }
+                            if lower.contains("flac24") { return 48_000 }
+                            if lower.contains("flac1644") || lower.contains("flac16") { return 44_100 }
+                            return nil
+                        }()
+                        let depth: Int? = {
+                            if lower.contains("flac24") { return 24 }
+                            if lower.contains("flac16") || lower.contains("flac1644") { return 16 }
+                            return nil
+                        }()
+                        claimed = StreamClaimedFormat(
+                            codec: "FLAC",
+                            mimeType: "audio/flac",
+                            sampleRateHz: rate,
+                            bitDepth: depth
+                        )
+                        sourceName = lower.contains("archive.org") ? "Internet Archive" : "Descarga"
+                    } else if lower.hasSuffix(".opus") || lower.contains("/opus") {
+                        claimed = StreamClaimedFormat(
+                            codec: "Opus",
+                            mimeType: "audio/opus",
+                            sampleRateHz: 48_000,
+                            kbps: 96,
+                            channels: 2
+                        )
+                        sourceName = "Descarga"
+                    } else {
+                        sourceName = "Descarga"
+                    }
+                } else if let resolved = await SourceResolver.resolveStreamURL(for: song) {
+                    // Addon / fuente directa (Android SourceResolver), antes de YouTube.
+                    url = resolved.url
+                    claimed = resolved.claimed
+                    sourceName = resolved.sourceLabel
+                    print("[PLAVIA-SOURCE] playing from \(resolved.sourceLabel): \(url.absoluteString.prefix(80))")
                 } else {
                     let quality = AudioQuality(rawValue: UserDefaults.standard.string(forKey: "audioQuality") ?? "Alta") ?? .high
                     let json = try await InnerTube.shared.playerJSON(for: song.videoId)
                     self.applyPlaybackDetails(json, videoId: song.videoId)
                     url = try await InnerTube.shared.streamURL(inResponse: json, quality: quality)
+                    claimed = StreamClaimedFormat(codec: "Opus", mimeType: "audio/webm")
+                    sourceName = "YouTube Music"
+                }
+                self.claimedFormat = claimed
+                self.qualitySourceName = sourceName
+                // Línea provisional desde el claim (Android muestra claim mientras mide).
+                if let claimed {
+                    self.playingQuality = PlayingQualityBuilder.build(
+                        claimed: claimed,
+                        measuredMime: claimed.mimeType,
+                        measuredRateHz: claimed.sampleRateHz,
+                        measuredBitDepth: claimed.bitDepth,
+                        measuredBitrateKbps: claimed.kbps,
+                        measuredChannels: claimed.channels ?? 2,
+                        sourceName: sourceName
+                    )
+                    if self.playingQuality != nil {
+                        self.isUpgradingQuality = false
+                    }
                 }
                 let item = AVPlayerItem(url: url)
+                self.observeQuality(on: item)
                 player.replaceCurrentItem(with: item)
                 player.play()
                 isPlaying = true
@@ -262,9 +335,67 @@ final class PlayerManager: ObservableObject {
                 updateNowPlaying()
             } catch {
                 isLoading = false
+                isUpgradingQuality = false
                 print("No se pudo cargar la cancion: \(error)")
                 next()
             }
+        }
+    }
+
+    private func observeQuality(on item: AVPlayerItem) {
+        itemStatusObserver = item.observe(\.status, options: [.new, .initial]) { [weak self] item, _ in
+            guard item.status == .readyToPlay else { return }
+            Task { @MainActor [weak self] in
+                await self?.refreshPlayingQuality(from: item)
+            }
+        }
+        if item.status == .readyToPlay {
+            Task { @MainActor [weak self] in
+                await self?.refreshPlayingQuality(from: item)
+            }
+        }
+        // Fallback: accessLog / formatDescriptions a veces llegan un poco después de ready.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self, self.player.currentItem === item else { return }
+            await self.refreshPlayingQuality(from: item)
+            if self.playingQuality == nil {
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                guard self.player.currentItem === item else { return }
+                await self.refreshPlayingQuality(from: item)
+                if self.playingQuality == nil {
+                    self.isUpgradingQuality = false
+                }
+            }
+        }
+    }
+
+    private func refreshPlayingQuality(from item: AVPlayerItem) async {
+        let measured = await PlayingQuality.measureAsync(from: item)
+        let q = PlayingQualityBuilder.build(
+            claimed: claimedFormat,
+            measuredMime: measured.mime ?? claimedFormat?.mimeType,
+            measuredRateHz: measured.rateHz,
+            measuredBitDepth: measured.bitDepth,
+            measuredBitrateKbps: measured.bitrateKbps,
+            measuredChannels: measured.channels,
+            sourceName: qualitySourceName
+        )
+        if let q {
+            playingQuality = q
+            isUpgradingQuality = false
+        } else if let claimed = claimedFormat {
+            // Claim solo (p.ej. Opus de YouTube) si la medida aún no llegó.
+            playingQuality = PlayingQualityBuilder.build(
+                claimed: claimed,
+                measuredMime: claimed.mimeType,
+                measuredRateHz: claimed.sampleRateHz,
+                measuredBitDepth: claimed.bitDepth,
+                measuredBitrateKbps: claimed.kbps,
+                measuredChannels: claimed.channels ?? 2,
+                sourceName: qualitySourceName
+            )
+            if playingQuality != nil { isUpgradingQuality = false }
         }
     }
 

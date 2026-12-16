@@ -65,3 +65,6 @@ AGENTS.md
 node_modules/
 *.ipa
 
+
+# Local release drop folder (IPAs/changelogs handed out, never committed)
+release/

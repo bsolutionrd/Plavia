@@ -16,8 +16,8 @@ targets:
     info:
       path: Plavia/Info.plist
       properties:
-        CFBundleShortVersionString: "1.22"
-        CFBundleVersion: "54"
+        CFBundleShortVersionString: "1.38"
+        CFBundleVersion: "70"
         CFBundleDisplayName: Plavia
         UILaunchScreen: {}
         UIBackgroundModes:
@@ -33,6 +33,7 @@ targets:
           - spotify
           - googleyoutube
           - youtube
+          - mailto
         CFBundleIcons:
           CFBundleAlternateIcons:
             DarkifyColor:
@@ -42,8 +43,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.music.plavia
-        MARKETING_VERSION: "1.22"
-        CURRENT_PROJECT_VERSION: "54"
+        MARKETING_VERSION: "1.38"
+        CURRENT_PROJECT_VERSION: "70"
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: "NO"
         SWIFT_VERSION: "5.0"

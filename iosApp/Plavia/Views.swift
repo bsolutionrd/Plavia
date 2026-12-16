@@ -15,8 +15,9 @@ struct ContentView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var library: LibraryStore
     @ObservedObject var theme = ThemeManager.shared
+    @StateObject private var playerSheet = PlayerSheetController()
+    @Namespace private var playerArtNS
     @State private var selectedTab = 0
-    @State private var showPlayer = false
     @State private var showAudioOutputSheet = false
     @State private var activeDetail: BrowseItem? = nil
     @State private var showAccountLogin = false
@@ -24,7 +25,16 @@ struct ContentView: View {
     @State private var showAccountSwitcher = false
     @State private var showManageAccounts = false
     @State private var showSettings = false
+    @State private var showSources = false
     @State private var pendingUpdate: AppUpdateChecker.UpdateInfo?
+
+    /// Puente para pantallas que aún esperan `Binding<Bool>` (Radio, deep links).
+    private var showPlayer: Binding<Bool> {
+        Binding(
+            get: { playerSheet.isPresented || playerSheet.progress > 0.01 },
+            set: { $0 ? playerSheet.open() : playerSheet.close() }
+        )
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -32,7 +42,7 @@ struct ContentView: View {
                 switch selectedTab {
                 case 0: HomeView(showAccount: $showAccountSwitcher)
                 case 1: ExploreView(showAccount: $showAccountSwitcher)
-                case 2: RadioView(showAccount: $showAccountSwitcher, showPlayer: $showPlayer, showLogin: $showAccountLogin)
+                case 2: RadioView(showAccount: $showAccountSwitcher, showPlayer: showPlayer, showLogin: $showAccountLogin)
                 case 3: LibraryView(showAccount: $showAccountSwitcher)
                 case 4: SearchView(showAccount: $showAccountSwitcher)
                 default: HomeView(showAccount: $showAccountSwitcher)
@@ -41,16 +51,105 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(.container, edges: .bottom)
 
-            FloatingNavBar(selectedTab: $selectedTab, showPlayer: $showPlayer)
+            FloatingNavBar(
+                selectedTab: $selectedTab,
+                sheet: playerSheet,
+                artNamespace: playerArtNS
+            )
+            // Android GlassNavBar: siempre en sitio (opacidad 1); solo el arte mini se oculta.
+            .allowsHitTesting(playerSheet.progress < 0.45)
+            .zIndex(1)
+
+            // Overlay: scrim + panel lerp al frame del mini (abrir y cerrar = mismo camino).
+            GeometryReader { geo in
+                let screen = geo.size
+                let safe = geo.safeAreaInsets
+                let origin = geo.frame(in: .global).origin
+                let p = playerSheet.progress
+                let miniDock = playerSheet.localMiniDock(globalOrigin: origin, screen: screen)
+                let miniArt = playerSheet.localMiniArt(globalOrigin: origin, screen: screen, dock: miniDock)
+                let top = playerSheet.panelTop(miniDock: miniDock)
+                let bottom = playerSheet.panelBottom(miniDock: miniDock, screenHeight: screen.height)
+                let lead = playerSheet.panelLeading(miniDock: miniDock)
+                let trail = playerSheet.panelTrailing(miniDock: miniDock, screenWidth: screen.width)
+                let panelW = max(screen.width - lead - trail, 1)
+                let panelH = max(bottom - top, 1)
+                let corner = playerSheet.panelCornerRadius()
+                let artFrame = playerSheet.artworkFrame(screen: screen, safeTop: safe.top, miniArt: miniArt)
+
+                ZStack {
+                    if p > 0.001 {
+                        Color.black
+                            .opacity(PlayerSheetController.scrimAlpha * Double(p))
+                            .ignoresSafeArea()
+                            .allowsHitTesting(p > 0.2)
+                            .onTapGesture { playerSheet.close() }
+                    }
+
+                    if playerSheet.isPresented || p > 0.001 {
+                        PlayerView(
+                            sheet: playerSheet,
+                            artNamespace: playerArtNS,
+                            safeTop: max(0, safe.top - top) * p,
+                            safeBottom: safe.bottom * p,
+                            artPlaceholderHeight: artFrame.height,
+                            showFlyingArt: p > 0.001 && p < 0.985
+                        )
+                        .environmentObject(player)
+                        .environmentObject(library)
+                        .frame(width: panelW, height: panelH)
+                        // Android FallbackBackdrop 0x121212 (ArtworkMeshBackdrop.kt:571)
+                        .background(Color(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x12 / 255.0))
+                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                        // Android NowPlayingScreen: alpha = dockFade while docking (floor 1/255).
+                        .compositingGroup()
+                        .opacity(Double(playerSheet.dockFade))
+                        .position(x: lead + panelW / 2, y: top + panelH / 2)
+                        .allowsHitTesting(p > 0.15)
+
+                        if let song = player.currentSong, p > 0.001, p < 0.985 {
+                            let artCorner = PlayerSheetController.lerp(
+                                PlayerSheetController.miniArtCorner,
+                                PlayerSheetController.openCorner,
+                                p
+                            )
+                            PlayerArtworkView(song: song)
+                                .frame(width: artFrame.width, height: artFrame.height)
+                                .clipped()
+                                .mask(
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: .black, location: 0),
+                                            .init(color: .black, location: 1 - PlayerSheetController.heroFadeFraction * CGFloat(p)),
+                                            .init(color: .clear, location: 1)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .clipShape(RoundedRectangle(cornerRadius: artCorner, style: .continuous))
+                                .position(x: artFrame.midX, y: artFrame.midY)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                }
+                .frame(width: screen.width, height: screen.height)
+            }
+            .ignoresSafeArea()
+            .zIndex(10)
+            .allowsHitTesting(playerSheet.progress > 0.05)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.currentBackgroundColor.ignoresSafeArea())
+        .onPreferenceChange(MiniPlayerFramesKey.self) { frames in
+            if !frames.dock.isNull { playerSheet.miniDockFrame = frames.dock }
+            if !frames.art.isNull { playerSheet.miniArtFrame = frames.art }
+        }
         .task {
             if UserDefaults.standard.bool(forKey: "debugOpenAccountSwitcher") {
                 UserDefaults.standard.set(false, forKey: "debugOpenAccountSwitcher")
                 showAccountSwitcher = true
             }
-            // Solo Innertube/URLSession: los WKWebView ocultos crasheaban al arrancar.
             if AccountStore.shared.signedIn {
                 await AccountStore.shared.refreshIdentity()
             }
@@ -59,6 +158,49 @@ struct ContentView: View {
             }
             if let update = await AppUpdateChecker.checkIfNeeded() {
                 pendingUpdate = update
+            }
+        }
+        // Capturas / QA (sin tocar capas del player).
+        .onReceive(Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()) { _ in
+            let fm = FileManager.default
+            guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+            let playFile = docs.appendingPathComponent("debugPlayVideoId.txt")
+            let progFile = docs.appendingPathComponent("debugPlayerProgress.txt")
+            if let vid = try? String(contentsOf: playFile, encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines), !vid.isEmpty {
+                try? fm.removeItem(at: playFile)
+                if vid.hasPrefix("http://") || vid.hasPrefix("https://") {
+                    let isFlac = vid.lowercased().contains(".flac") || vid.lowercased().contains("archive.org")
+                    let song = Song(
+                        videoId: "direct-\(abs(vid.hashValue))",
+                        title: isFlac ? "Sugar Magnolia" : "Opus sample",
+                        artist: isFlac ? "Grateful Dead" : "Plavia",
+                        duration: isFlac ? 420 : 120,
+                        thumbnailURL: URL(string: "https://archive.org/services/img/gd1974-06-28.139780.sbd.patched.miller.flac1644"),
+                        isDownloaded: true,
+                        localPath: vid
+                    )
+                    player.play(song, in: [song])
+                } else {
+                    let song = Song(
+                        id: vid,
+                        title: vid == "gKtEoGH2Jvk" ? "Umju" : "YouTube Music",
+                        artist: vid == "gKtEoGH2Jvk" ? "Lomiiel" : "Plavia",
+                        thumbnail: "https://i.ytimg.com/vi/\(vid)/hqdefault.jpg"
+                    )
+                    player.play(song, in: [song])
+                }
+            }
+            if let raw = try? String(contentsOf: progFile, encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+               let v = Double(raw) {
+                try? fm.removeItem(at: progFile)
+                let p = CGFloat(v)
+                if p <= 0 {
+                    playerSheet.close()
+                } else {
+                    playerSheet.hold(at: p)
+                }
             }
         }
         .alert(
@@ -86,11 +228,6 @@ struct ContentView: View {
                 Text("Plavia iOS \(update.version) está disponible para descargar.")
             }
         }
-        .fullScreenCover(isPresented: $showPlayer) {
-            PlayerView()
-                .environmentObject(player)
-                .environmentObject(library)
-        }
         .sheet(isPresented: $showAudioOutputSheet) {
             AudioOutputSheet()
                 .environmentObject(player)
@@ -111,6 +248,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack { SettingsView() }
+        }
+        .sheet(isPresented: $showSources) {
+            NavigationStack { SourcesScreen() }
         }
         .sheet(item: $activeDetail) { item in
             NavigationStack {
@@ -135,45 +275,57 @@ struct ContentView: View {
             try? FileManager.default.removeItem(at: cmdFile)
 
             if trimmed == "tab 0" || trimmed == "home" || trimmed == "inicio" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = false
                 showSettings = false
                 selectedTab = 0
             } else if trimmed == "tab 1" || trimmed == "explore" || trimmed == "explorar" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 selectedTab = 1
             } else if trimmed == "tab 2" || trimmed == "radio" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 selectedTab = 2
             } else if trimmed == "tab 3" || trimmed == "library" || trimmed == "biblioteca" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 library.downloadsOnly = false
                 selectedTab = 3
             } else if trimmed == "tab 4" || trimmed == "search" || trimmed == "buscar" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 selectedTab = 4
             } else if trimmed == "settings" || trimmed == "ajustes" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showSettings = true
+            } else if trimmed == "support" || trimmed == "soporte" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                UserDefaults.standard.set(true, forKey: "debugOpenSupport")
+                showSettings = true
+            } else if trimmed == "fuentes" || trimmed == "sources" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                showSettings = false
+                showSources = true
             } else if trimmed == "account" || trimmed == "cuenta" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = true
             } else if trimmed == "login" || trimmed == "youtube-login" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = false
@@ -186,13 +338,13 @@ struct ContentView: View {
                     : "ciqR8eQDr2w"
                 let song = Song(id: videoId.isEmpty ? "ciqR8eQDr2w" : videoId, title: "El Heladero", artist: "Chimbala")
                 player.play(song, in: [song])
-                showPlayer = true
+                showPlayer.wrappedValue = true
             } else if trimmed == "output" || trimmed == "audio-output" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 activeDetail = nil
                 showAudioOutputSheet = true
             } else if trimmed == "detail" || trimmed.hasPrefix("detail ") {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 let browseId = trimmed.hasPrefix("detail ")
                     ? String(raw.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -206,7 +358,7 @@ struct ContentView: View {
                     type: browseId.hasPrefix("UC") ? .artist : (browseId.hasPrefix("VL") || browseId.hasPrefix("PL") ? .playlist : .album)
                 )
             } else if trimmed == "close" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = false
@@ -221,7 +373,7 @@ struct ContentView: View {
             let host = (url.host ?? "").lowercased()
             let path = url.path.lowercased()
             if host == "tab" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = false
@@ -238,9 +390,19 @@ struct ContentView: View {
                     selectedTab = 1
                 } else if path.contains("settings") || path.contains("ajustes") {
                     showSettings = true
-                    if path.contains("footer") || path.contains("pie") {
+                    if path.contains("support") || path.contains("soporte") {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                            NotificationCenter.default.post(name: Notification.Name("plavia.scrollSettings"), object: nil)
+                            NotificationCenter.default.post(
+                                name: Notification.Name("plavia.scrollSettings"),
+                                object: "settingsSupport"
+                            )
+                        }
+                    } else if path.contains("footer") || path.contains("pie") {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                            NotificationCenter.default.post(
+                                name: Notification.Name("plavia.scrollSettings"),
+                                object: "settingsFooter"
+                            )
                         }
                     }
                 }
@@ -251,13 +413,35 @@ struct ContentView: View {
                     let song = Song(id: "gKtEoGH2Jvk", title: "Umju", artist: "Lomiiel")
                     player.play(song, in: [song])
                 }
-                showPlayer = true
+                let path = url.path.lowercased()
+                let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first { $0.name == "p" || $0.name == "progress" }?.value
+                let held: CGFloat?
+                if let q, let v = Double(q) {
+                    held = CGFloat(v)
+                } else if path.contains("025") || path.contains("0.25") {
+                    held = 0.25
+                } else if path.contains("075") || path.contains("0.75") {
+                    held = 0.75
+                } else if path.contains("mid") || path.contains("half") || path.contains("050") || path.contains("0.5") {
+                    held = 0.5
+                } else {
+                    held = nil
+                }
+                if let held {
+                    // Deja un frame para que el PreferenceKey del mini mida el dock.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        playerSheet.hold(at: held)
+                    }
+                } else {
+                    showPlayer.wrappedValue = true
+                }
             } else if host == "output" || host == "audio-output" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 activeDetail = nil
                 showAudioOutputSheet = true
             } else if host == "detail" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 let browseId = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                     .queryItems?.first { $0.name == "id" }?.value ?? "FEmusic_moods_and_genres"
@@ -270,7 +454,7 @@ struct ContentView: View {
                     type: browseId.hasPrefix("UC") ? .artist : .album
                 )
             } else if host == "top" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountLogin = false
@@ -279,27 +463,33 @@ struct ContentView: View {
                     NotificationCenter.default.post(name: Notification.Name("plavia.scrollHome"), object: nil)
                 }
             } else if host == "manage" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showSettings = false
                 showAccountSwitcher = false
                 showManageAccounts = true
             } else if host == "account" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showSettings = false
                 selectedTab = 0
                 showAccountSwitcher = true
+            } else if host == "sources" || host == "fuentes" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                showSettings = false
+                showSources = true
             } else if host == "failhome" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showSettings = false
                 showAccountSwitcher = false
                 selectedTab = 0
                 PlaviaDebug.failNextHome = true
             } else if host == "failsearch" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showSettings = false
                 selectedTab = 4
                 PlaviaDebug.failNextSearch = true
@@ -307,12 +497,12 @@ struct ContentView: View {
                     NotificationCenter.default.post(name: Notification.Name("plavia.failSearch"), object: nil)
                 }
             } else if host == "failexplore" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showSettings = false
                 selectedTab = 1
                 PlaviaDebug.failNextMoods = true
             } else if host == "mood" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showSettings = false
                 selectedTab = 1
                 let title = URLComponents(url: url, resolvingAgainstBaseURL: false)?
@@ -339,7 +529,7 @@ struct ContentView: View {
                     Task {
                         if fresh { player.clearPlayback() }
                         let played = await player.playNamedMix(name)
-                        if played { showPlayer = true }
+                        if played { showPlayer.wrappedValue = true }
                     }
                 }
             } else if host == "play" {
@@ -354,16 +544,16 @@ struct ContentView: View {
                         thumbnail: "https://i.ytimg.com/vi/\(videoId)/hqdefault.jpg"
                     )
                     player.play(song, in: [song])
-                    showPlayer = true
+                    showPlayer.wrappedValue = true
                 } else if player.currentSong == nil {
                     let song = Song(id: "gKtEoGH2Jvk", title: "Umju", artist: "Lomiiel")
                     player.play(song, in: [song])
-                    showPlayer = true
+                    showPlayer.wrappedValue = true
                 } else {
                     player.togglePlayPause()
                 }
             } else if host == "close" {
-                showPlayer = false
+                showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showAccountSwitcher = false
@@ -1088,7 +1278,7 @@ struct SearchView: View {
                     .padding(.top, 40)
                     Spacer()
                 } else if filter == .playlists {
-                    Text("Los addons de Android no están en esta versión de iOS.")
+                    Text("Los complementos se configuran en Ajustes → Calidad de audio → Fuentes.")
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 32)
@@ -2151,16 +2341,21 @@ struct PlaylistDetailView: View {
 // MARK: - Pantalla de Ajustes (SettingsView) — Las 11 Categorías de Android v1.14
 
 struct SettingsView: View {
-    @ObservedObject var theme = ThemeManager.shared
-    @ObservedObject var liveStats = LiveStats.shared
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("greetingName") private var greetingName = ""
     @AppStorage("showHomeGreeting") private var showHomeGreeting = true
     @AppStorage("dolbyAtmos") private var dolbyAtmos = false
     @AppStorage("directSourceStream") private var directSourceStream = true
     @State private var settingsQuery = ""
-    @State private var diagnosticCopied = false
+    @State private var showSupport = false
+    @State private var supportMailPending = false
+    @State private var supportMailLeft = false
+    @State private var showSupportMailOpened = false
+
+    /// Misma URL y apertura que Android `Intent.ACTION_VIEW` en SettingsSheet.
+    private static let githubSponsorsURL = URL(string: "https://github.com/sponsors/bsolutionrd")!
 
     var body: some View {
         NavigationStack {
@@ -2194,19 +2389,8 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Section {
-                    Button("Copiar diagnóstico") {
-                        UIPasteboard.general.string = NetworkLog.shared.report()
-                        diagnosticCopied = true
-                    }
-                    if diagnosticCopied {
-                        Text("Diagnóstico copiado. Incluye la versión, el iPhone, la red y el último error de YouTube.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
                 Section("CALIDAD DE AUDIO") {
-                    NavigationLink("Fuentes") { PlaybackSettingsView() }
+                    NavigationLink("Fuentes") { SourcesScreen() }
                     Toggle("Transmisión directa desde la fuente", isOn: $directSourceStream)
                     HStack {
                         Text("Con Wi-Fi")
@@ -2232,36 +2416,6 @@ struct SettingsView: View {
                 Section("Saludo en el Home") {
                     Toggle("Saludo en el Home", isOn: $showHomeGreeting)
                     TextField("Nombre para el saludo", text: $greetingName)
-                }
-                Section {
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(Color.green)
-                            .frame(width: 10, height: 10)
-                            .shadow(color: Color.green.opacity(0.8), radius: 4)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Oyentes en vivo ahora")
-                                .font(.system(size: 15, weight: .semibold))
-                            Text("Conexiones activas con Plavia")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-
-                        Spacer()
-
-                        Text("\(liveStats.liveListenersCount)")
-                            .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundColor(theme.currentAccentColor)
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section("APOYA A PLAVIA") {
-                    Link(destination: URL(string: "https://github.com/sponsors/bsolutionrd")!) {
-                        Text("Si Plavia te gusta, apóyala en GitHub Sponsors")
-                            .foregroundColor(.primary)
-                    }
                 }
 
                 Section {
@@ -2300,6 +2454,34 @@ struct SettingsView: View {
                     }
                 }
 
+                // Android SettingsSheet: grupo APOYA debajo de la lista de categorías.
+                Section("APOYA A PLAVIA") {
+                    Button {
+                        UIApplication.shared.open(Self.githubSponsorsURL)
+                    } label: {
+                        Label("Si Plavia te gusta, apóyala en GitHub Sponsors", systemImage: "heart.fill")
+                            .foregroundColor(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Button {
+                        showSupport = true
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Soporte")
+                                Text("Escríbenos si tienes un problema o una idea")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "heart.fill")
+                        }
+                        .foregroundColor(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .id("settingsSupport")
+                }
+
                 // Colofón oficial de versión y enlaces
                 Section {
                     VStack(alignment: .center, spacing: 8) {
@@ -2308,7 +2490,7 @@ struct SettingsView: View {
                             .scaledToFit()
                             .frame(height: 28)
 
-                        Text("Plavia 1.14")
+                        Text("Plavia \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.24")")
                             .font(.system(size: 14, weight: .bold))
 
                         HStack(spacing: 8) {
@@ -2349,15 +2531,57 @@ struct SettingsView: View {
                     .accessibilityLabel("Atrás")
                 }
             }
-            .onAppear {
-                Task { await liveStats.fetchLiveListeners() }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("plavia.scrollSettings"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("plavia.scrollSettings"))) { note in
+                let target = (note.object as? String) ?? "settingsFooter"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    withAnimation { proxy.scrollTo("settingsFooter", anchor: .bottom) }
+                    withAnimation { proxy.scrollTo(target, anchor: .center) }
+                }
+            }
+            .onAppear {
+                if UserDefaults.standard.bool(forKey: "debugOpenSupport") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenSupport")
+                    showSupport = true
+                }
+            }
+            .onReceive(Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()) { _ in
+                if UserDefaults.standard.bool(forKey: "debugOpenSupport") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenSupport")
+                    showSupport = true
                 }
             }
             }
+        }
+        .sheet(isPresented: $showSupport) {
+            SupportSheet(
+                onMailOpening: {
+                    supportMailPending = true
+                    supportMailLeft = false
+                },
+                onMailCancelled: {
+                    supportMailPending = false
+                    supportMailLeft = false
+                }
+            )
+        }
+        .onChange(of: scenePhase) { phase in
+            // Android ON_PAUSE / ON_RESUME alrededor del correo.
+            if phase == .inactive || phase == .background {
+                if supportMailPending { supportMailLeft = true }
+            } else if phase == .active {
+                if supportMailPending && supportMailLeft {
+                    showSupportMailOpened = true
+                    supportMailPending = false
+                    supportMailLeft = false
+                }
+            }
+        }
+        .alert(
+            "",
+            isPresented: $showSupportMailOpened
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Abrimos tu correo con el mensaje. Si no lo enviaste, puedes volver a Soporte.")
         }
     }
 }
