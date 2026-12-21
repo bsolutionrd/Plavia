@@ -754,7 +754,7 @@ object StreamResolver {
         } ?: return@withDirectOrSystem null
         // Interruptible, so a hedged ask that lost the race stops reading.
         val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") {
-            runInterruptible(Dispatchers.IO) { probe(found.url) }
+            withContext(Dispatchers.IO) { probe(found.url) }
         }
         InnerTubeXResolver.onProbed(found.profileId, playable = verdict == Probe.OK)
         Probed(found, verdict)
