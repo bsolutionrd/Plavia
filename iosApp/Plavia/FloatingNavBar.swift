@@ -102,14 +102,23 @@ struct FloatingNavBar: View {
             Button {
                 player.togglePlayPause()
             } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(theme.currentAccentColor)
-                    .frame(width: 38, height: 38)
-                    .background(theme.currentAccentColor.opacity(0.12))
-                    .clipShape(Circle())
+                Group {
+                    if player.isLoading {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(theme.currentAccentColor)
+                    } else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(theme.currentAccentColor)
+                    }
+                }
+                .frame(width: 38, height: 38)
+                .background(theme.currentAccentColor.opacity(0.12))
+                .clipShape(Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(player.isLoading ? "Cargando" : (player.isPlaying ? "Pausar" : "Reproducir"))
 
             Button {
                 player.next()

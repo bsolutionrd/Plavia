@@ -41,6 +41,32 @@ final class PlayerManager: ObservableObject {
     private var claimedFormat: StreamClaimedFormat?
     private var qualitySourceName: String?
     private var itemStatusObserver: NSKeyValueObservation?
+    private var timeControlObserver: NSKeyValueObservation?
+
+    /// De dónde salió el stream del intento en curso: decide el reintento
+    /// cuando AVPlayer lo rechaza (addon → YouTube; YouTube → re-resolver).
+    private enum StreamOrigin { case download, addon, youtube }
+    /// normal: addon con presupuesto y luego YouTube. youtubeFallback: el
+    /// stream del addon falló, directo a YouTube. youtubeRetry: YouTube
+    /// falló una vez, se re-resuelve (URL fresca) una sola vez más.
+    private enum LoadAttempt { case normal, youtubeFallback, youtubeRetry }
+
+    private var loadTask: Task<Void, Never>?
+    /// Cada carga nueva invalida la anterior: un tap rápido en una playlist
+    /// ya no puede ser pisado por la resolución lenta de la canción previa.
+    private var loadGeneration = 0
+    /// Intención del usuario, separada de `isPlaying` (que refleja
+    /// `timeControlStatus`): pausar mientras carga no se pierde al llegar
+    /// el stream, y el icono no miente con un item muerto.
+    private var wantsPlayback = false
+    private var resumeAfterInterruption = false
+    /// Saltos seguidos por fallo: al llegar al límite se para en vez de
+    /// recorrer la cola entera en silencio.
+    private var consecutiveFailures = 0
+    private var failureHandledGeneration = -1
+    private static let maxConsecutiveFailures = 5
+    /// Presupuesto total para los addons antes de arrancar con YouTube.
+    private static let addonBudgetSeconds: Double = 5
 
     var currentSong: Song? {
         guard let i = currentIndex, queue.indices.contains(i) else { return nil }
@@ -74,7 +100,70 @@ final class PlayerManager: ObservableObject {
         NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in self?.handleEnded() }
         }
+        // Un stream rechazado (403, expirado, formato que AVPlayer no
+        // reproduce) ya no deja la app muerta en silencio: se reintenta
+        // con la otra fuente o se salta, con límite de saltos seguidos.
+        NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: nil, queue: .main) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            Task { @MainActor [weak self] in
+                guard let self, let item, self.player.currentItem === item else { return }
+                self.handleItemFailure(generation: self.loadGeneration)
+            }
+        }
+        NotificationCenter.default.addObserver(forName: .AVPlayerItemPlaybackStalled, object: nil, queue: .main) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            Task { @MainActor [weak self] in
+                guard let self, let item, self.player.currentItem === item, self.wantsPlayback else { return }
+                // Atasco de red: un empujón; si el item está roto llegará
+                // el .failed y ahí sí se cambia de fuente.
+                self.activateAudioSession()
+                self.player.play()
+            }
+        }
+        // isPlaying refleja lo que AVPlayer hace de verdad, no el optimismo
+        // de llamar play() sobre un item que quizá nunca arranque.
+        timeControlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+            let playing = player.timeControlStatus == .playing
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.isPlaying != playing { self.isPlaying = playing }
+                if playing {
+                    self.consecutiveFailures = 0
+                    self.isLoading = false
+                }
+            }
+        }
+        // Tras una llamada/Siri/otra app la sesión puede quedar inactiva;
+        // antes solo se activaba al arrancar y había que reabrir la app.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                .flatMap { AVAudioSession.InterruptionType(rawValue: $0) }
+            let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                .map { AVAudioSession.InterruptionOptions(rawValue: $0) }
+            Task { @MainActor [weak self] in
+                guard let self, let type else { return }
+                switch type {
+                case .began:
+                    self.resumeAfterInterruption = self.wantsPlayback
+                case .ended:
+                    if self.resumeAfterInterruption, options?.contains(.shouldResume) == true {
+                        self.activateAudioSession()
+                        self.player.play()
+                    }
+                    self.resumeAfterInterruption = false
+                @unknown default:
+                    break
+                }
+            }
+        }
         setupRemoteCommands()
+    }
+
+    /// Reactiva la sesión de audio (categoría + activa) antes de sonar.
+    private func activateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true)
     }
 
     private var sleepEnd: Date?
@@ -82,6 +171,7 @@ final class PlayerManager: ObservableObject {
     // MARK: - Cola
 
     func play(_ song: Song, in queue: [Song]? = nil) {
+        consecutiveFailures = 0
         radioMode = false
         if let queue { self.queue = queue }
         else if !self.queue.contains(song) { self.queue.append(song) }
@@ -107,6 +197,7 @@ final class PlayerManager: ObservableObject {
     }
 
     func playQueue(_ songs: [Song], startAt index: Int = 0) {
+        consecutiveFailures = 0
         radioMode = false
         queue = songs
         currentIndex = songs.indices.contains(index) ? index : nil
@@ -169,11 +260,15 @@ final class PlayerManager: ObservableObject {
     }
 
     func clearPlayback() {
+        loadTask?.cancel()
+        loadGeneration += 1
+        wantsPlayback = false
         player.pause()
         player.replaceCurrentItem(with: nil)
         queue = []
         currentIndex = nil
         isPlaying = false
+        isLoading = false
         progress = 0
         duration = 0
         radioMode = false
@@ -240,8 +335,12 @@ final class PlayerManager: ObservableObject {
         }
     }
 
-    private func loadCurrent() {
+    private func loadCurrent(attempt: LoadAttempt = .normal) {
         guard let song = currentSong else { return }
+        loadTask?.cancel()
+        loadGeneration += 1
+        let generation = loadGeneration
+        wantsPlayback = true
         isLoading = true
         isUpgradingQuality = true
         playingQuality = nil
@@ -250,12 +349,15 @@ final class PlayerManager: ObservableObject {
         itemStatusObserver = nil
         progress = 0
         duration = song.duration ?? 0
-        Task {
+        loadTask = Task { [weak self] in
+            guard let self else { return }
             do {
                 let url: URL
                 var claimed: StreamClaimedFormat?
                 var sourceName: String?
-                if song.isDownloaded, let path = song.localPath {
+                var origin: StreamOrigin = .youtube
+                if song.isDownloaded, let path = song.localPath, attempt == .normal {
+                    origin = .download
                     if path.contains("://") {
                         url = URL(string: path) ?? URL(fileURLWithPath: path)
                     } else {
@@ -294,20 +396,29 @@ final class PlayerManager: ObservableObject {
                     } else {
                         sourceName = "Descarga"
                     }
-                } else if let resolved = await SourceResolver.resolveStreamURL(for: song) {
-                    // Addon / fuente directa (Android SourceResolver), antes de YouTube.
+                } else if attempt == .normal,
+                          let resolved = await self.resolveAddonWithBudget(for: song) {
+                    // Addon / fuente directa (Android SourceResolver), antes de
+                    // YouTube, pero con presupuesto: si los addons tardan más
+                    // (Render frío), se arranca con YouTube sin esperarlos.
+                    origin = .addon
                     url = resolved.url
                     claimed = resolved.claimed
                     sourceName = resolved.sourceLabel
                     print("[PLAVIA-SOURCE] playing from \(resolved.sourceLabel): \(url.absoluteString.prefix(80))")
                 } else {
+                    origin = .youtube
                     let quality = AudioQuality(rawValue: UserDefaults.standard.string(forKey: "audioQuality") ?? "Alta") ?? .high
                     let json = try await InnerTube.shared.playerJSON(for: song.videoId)
                     self.applyPlaybackDetails(json, videoId: song.videoId)
                     url = try await InnerTube.shared.streamURL(inResponse: json, quality: quality)
-                    claimed = StreamClaimedFormat(codec: "Opus", mimeType: "audio/webm")
+                    claimed = StreamClaimedFormat(codec: "AAC", mimeType: "audio/mp4")
                     sourceName = "YouTube Music"
                 }
+                // Tap rápido en otra canción mientras resolvía: esta carga
+                // ya no es la vigente y no debe pisar la nueva.
+                guard !Task.isCancelled, generation == self.loadGeneration,
+                      self.currentSong?.videoId == song.videoId else { return }
                 self.claimedFormat = claimed
                 self.qualitySourceName = sourceName
                 // Línea provisional desde el claim (Android muestra claim mientras mide).
@@ -326,27 +437,129 @@ final class PlayerManager: ObservableObject {
                     }
                 }
                 let item = AVPlayerItem(url: url)
-                self.observeQuality(on: item)
-                player.replaceCurrentItem(with: item)
-                player.play()
-                isPlaying = true
-                isLoading = false
+                self.observeItem(item, generation: generation, attempt: attempt, origin: origin)
+                self.player.replaceCurrentItem(with: item)
+                // isLoading se apaga al llegar a readyToPlay (observeItem):
+                // el mini-reproductor muestra carga mientras bufferiza.
+                if self.wantsPlayback {
+                    self.activateAudioSession()
+                    self.player.play()
+                }
                 LibraryStore.shared.recordPlayed(song)
-                updateNowPlaying()
+                self.updateNowPlaying()
             } catch {
-                isLoading = false
-                isUpgradingQuality = false
+                guard !Task.isCancelled, generation == self.loadGeneration else { return }
                 print("No se pudo cargar la cancion: \(error)")
-                next()
+                self.handleLoadFailure(generation: generation, attempt: attempt)
             }
         }
     }
 
-    private func observeQuality(on item: AVPlayerItem) {
+    /// Addons en carrera contra un presupuesto total: gana el addon si
+    /// responde a tiempo; si no, nil y YouTube arranca ya. Una fila
+    /// clavada a un addon (src:...) no tiene YouTube detrás, así que
+    /// se le da más aire.
+    private func resolveAddonWithBudget(for song: Song) async -> SourceResolver.ResolvedStream? {
+        let pinned = SourceRegistry.parseTrackKey(song.videoId) != nil
+        let budget = pinned ? Self.addonBudgetSeconds * 3 : Self.addonBudgetSeconds
+        return await withTaskGroup(of: SourceResolver.ResolvedStream?.self) { group in
+            group.addTask { await SourceResolver.resolveStreamURL(for: song) }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(budget * 1_000_000_000))
+                return nil
+            }
+            // El primero que termina manda; el otro se cancela. Ojo: el
+            // addon puede terminar primero con nil (sin match) y eso
+            // también es respuesta válida para seguir con YouTube.
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+
+    /// La resolución (no el stream) falló: addon sin YouTube detrás o
+    /// YouTube sin stream. Se salta con límite, nunca en bucle infinito.
+    private func handleLoadFailure(generation: Int, attempt: LoadAttempt) {
+        guard generation == loadGeneration else { return }
+        isLoading = false
+        isUpgradingQuality = false
+        if attempt == .normal, currentSong?.isDownloaded == true {
+            // Descarga local ilegible: probar la misma canción en YouTube.
+            loadCurrent(attempt: .youtubeFallback)
+            return
+        }
+        advanceAfterFailure()
+    }
+
+    /// AVPlayer rechazó el stream ya cargado: addon → YouTube una vez;
+    /// YouTube → re-resolver una vez; después, siguiente con límite.
+    private func handleItemFailure(generation: Int, attempt: LoadAttempt = .normal, origin: StreamOrigin = .youtube) {
+        guard generation == loadGeneration, failureHandledGeneration != generation else { return }
+        failureHandledGeneration = generation
+        print("[PLAVIA-SOURCE] stream rechazado (\(origin), intento \(attempt)), recuperando")
+        switch (origin, attempt) {
+        case (.addon, _), (.download, _):
+            loadCurrent(attempt: .youtubeFallback)
+        case (.youtube, .youtubeFallback), (.youtube, .normal):
+            loadCurrent(attempt: .youtubeRetry)
+        case (.youtube, .youtubeRetry):
+            isLoading = false
+            isUpgradingQuality = false
+            advanceAfterFailure()
+        }
+    }
+
+    private func advanceAfterFailure() {
+        consecutiveFailures += 1
+        guard consecutiveFailures < Self.maxConsecutiveFailures else {
+            wantsPlayback = false
+            isPlaying = false
+            isLoading = false
+            print("[PLAVIA-SOURCE] demasiados fallos seguidos, se para")
+            updateNowPlaying()
+            return
+        }
+        // Como next() pero sin resetear el contador de fallos ni pedir
+        // relacionadas al final de la cola: ahí simplemente se para.
+        if shuffle, queue.count > 1 {
+            var nextIndex = Int.random(in: 0..<queue.count)
+            if let current = currentIndex {
+                while nextIndex == current {
+                    nextIndex = Int.random(in: 0..<queue.count)
+                }
+            }
+            currentIndex = nextIndex
+            loadCurrent()
+        } else if let i = currentIndex, i + 1 < queue.count {
+            currentIndex = i + 1
+            loadCurrent()
+        } else if repeatMode == .all, !queue.isEmpty {
+            currentIndex = 0
+            loadCurrent()
+        } else {
+            wantsPlayback = false
+            isPlaying = false
+            isLoading = false
+            updateNowPlaying()
+        }
+    }
+
+    private func observeItem(_ item: AVPlayerItem, generation: Int, attempt: LoadAttempt, origin: StreamOrigin) {
         itemStatusObserver = item.observe(\.status, options: [.new, .initial]) { [weak self] item, _ in
-            guard item.status == .readyToPlay else { return }
-            Task { @MainActor [weak self] in
-                await self?.refreshPlayingQuality(from: item)
+            switch item.status {
+            case .readyToPlay:
+                Task { @MainActor [weak self] in
+                    guard let self, self.player.currentItem === item else { return }
+                    self.isLoading = false
+                    await self.refreshPlayingQuality(from: item)
+                }
+            case .failed:
+                Task { @MainActor [weak self] in
+                    guard let self, self.player.currentItem === item else { return }
+                    self.handleItemFailure(generation: generation, attempt: attempt, origin: origin)
+                }
+            default:
+                break
             }
         }
         if item.status == .readyToPlay {
@@ -402,17 +615,33 @@ final class PlayerManager: ObservableObject {
     // MARK: - Controles
 
     func togglePlayPause() {
-        if isPlaying { player.pause(); isPlaying = false }
-        else { player.play(); isPlaying = true }
+        if wantsPlayback {
+            // Pausar también cancela la intención: si aún está cargando,
+            // al llegar el stream no arranca solo.
+            wantsPlayback = false
+            player.pause()
+            isPlaying = false
+        } else {
+            wantsPlayback = true
+            consecutiveFailures = 0
+            activateAudioSession()
+            if player.currentItem == nil || player.currentItem?.status == .failed {
+                // Item muerto (antes obligaba a cerrar y reabrir): recargar.
+                loadCurrent()
+            } else {
+                player.play()
+            }
+        }
         updateNowPlaying()
     }
 
     func next() {
         guard !queue.isEmpty else { return }
         if repeatMode == .one {
+            wantsPlayback = true
+            activateAudioSession()
             player.seek(to: .zero)
             player.play()
-            isPlaying = true
             return
         }
         if shuffle {
@@ -524,6 +753,7 @@ final class PlayerManager: ObservableObject {
             sleepTimerRemaining = minutes * 60
             let work = DispatchWorkItem { [weak self] in
                 Task { @MainActor [weak self] in
+                    self?.wantsPlayback = false
                     self?.player.pause()
                     self?.isPlaying = false
                     self?.sleepTimer = .off
@@ -539,6 +769,7 @@ final class PlayerManager: ObservableObject {
 
     private func handleEnded() {
         if sleepTimer == .endOfSong {
+            wantsPlayback = false
             player.pause()
             isPlaying = false
             sleepTimer = .off
@@ -546,9 +777,10 @@ final class PlayerManager: ObservableObject {
             return
         }
         if repeatMode == .one {
+            wantsPlayback = true
+            activateAudioSession()
             player.seek(to: .zero)
             player.play()
-            isPlaying = true
         } else {
             next()
         }
@@ -583,18 +815,16 @@ final class PlayerManager: ObservableObject {
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor in
-                self?.player.play()
-                self?.isPlaying = true
-                self?.updateNowPlaying()
+                guard let self else { return }
+                if !self.wantsPlayback { self.togglePlayPause() }
             }
             return .success
         }
         center.pauseCommand.isEnabled = true
         center.pauseCommand.addTarget { [weak self] _ in
             Task { @MainActor in
-                self?.player.pause()
-                self?.isPlaying = false
-                self?.updateNowPlaying()
+                guard let self else { return }
+                if self.wantsPlayback { self.togglePlayPause() }
             }
             return .success
         }
