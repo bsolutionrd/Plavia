@@ -297,7 +297,7 @@
             android:label="@string/app_name"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
-            android:theme="@style/Theme.BitChord.Tv" />
+            android:theme="@style/Theme.Plavia.Tv" />
 
         <service
             android:name=".playback.PlaybackService"

@@ -172,7 +172,6 @@ import com.music.plavia.widget.MediaWidget
 import com.music.plavia.widget.MediaWidgetSnapshot
 import com.music.plavia.wear.WearBridge
 import com.music.plavia.playback.audio.bitperfect.AndroidIdleReleaseScheduler
-import com.music.plavia.data.scrobbling.ScrobbleRetry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -184,7 +183,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
