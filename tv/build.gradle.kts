@@ -1,4 +1,6 @@
 import java.util.Properties
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.io.FileInputStream
 
 plugins {
@@ -92,6 +94,16 @@ android {
         targetSdk = 36
         versionCode = 51
         versionName = "1.15.0"
+        val gitCommit = runCatching {
+            ProcessBuilder("git", "rev-parse", "--short=8", "HEAD")
+                .directory(rootProject.projectDir)
+                .redirectErrorStream(true)
+                .start()
+                .inputStream.bufferedReader().readText().trim()
+        }.getOrDefault("unknown").ifBlank { "unknown" }
+        val builtAt = ZonedDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        buildConfigField("String", "BUILD_TIME", "\"$builtAt\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
