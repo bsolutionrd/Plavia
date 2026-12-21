@@ -47,7 +47,9 @@ class PlaybackRouteTest {
         val playback = Http.playbackClient()
         assertTrue(playback !== Http.client)
         assertSame(sockets, playback.socketFactory)
-        assertSame(dns, playback.dns)
+        // The direct DNS is wrapped with the YouTube address-family filter
+        // (IPv4 pin), so it delegates to the bound DNS rather than being it.
+        assertEquals(listOf(InetAddress.getByName("127.0.0.1")), playback.dns.lookup("example.com"))
         assertEquals("directa", Http.playbackVia())
     }
 

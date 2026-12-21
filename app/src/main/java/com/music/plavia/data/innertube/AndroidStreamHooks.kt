@@ -7,6 +7,7 @@ import android.util.Log
 import com.music.plavia.BuildConfig
 import com.music.plavia.data.MonotonicClock
 import com.music.plavia.data.TrackLog
+import com.music.plavia.data.YouTubeAddressFamily
 import android.webkit.CookieManager
 import com.music.plavia.data.innertube.potoken.PoTokenGenerator
 import com.music.plavia.data.innertube.potoken.PoTokenWebView
@@ -53,6 +54,13 @@ object AndroidStreamHooks {
     /** What `InnerTubeXResolver.init(context)` did when it lived in the app. */
     fun initInnerTubeX(context: Context) {
         val app = context.applicationContext
+        // Which networks need YouTube on IPv4, and which network this is.
+        val networkPrefs = app.getSharedPreferences("youtube_network", Context.MODE_PRIVATE)
+        YouTubeAddressFamily.install(object : YouTubeAddressFamily.Store {
+            override fun read(): String? = networkPrefs.getString("ipv4_networks", null)
+            override fun write(value: String) = networkPrefs.edit().putString("ipv4_networks", value).apply()
+        })
+        AndroidNetworkKey.install(app)
         val prefs = app.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE)
         // BotGuard PoTokens minted in a hidden WebView; what WEB_REMIX needs for age-restricted tracks.
         val webViewSupported by lazy { runCatching { CookieManager.getInstance() }.isSuccess }

@@ -15,7 +15,6 @@ import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
-import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeLocale
@@ -251,7 +250,14 @@ object InnerTubeXResolver {
         chain.proceed(replay)
     }
 
-    private val httpEngine = Http.playbackEngine { addInterceptor(playerSessionLog) }
+    // The playback engine follows the bound network (see [Http.playbackEngine]),
+    // so the player request leaves by the route its URL will be fetched on.
+    // Both logs ride it: ours for what the request carried, [PlayabilityLog]
+    // for YouTube's own reason when it turns a client away.
+    private val httpEngine = Http.playbackEngine {
+        addInterceptor(playerSessionLog)
+        addInterceptor(PlayabilityLog.interceptor)
+    }
 
     private val http = HttpClient(OkHttp) {
         engine { preconfigured = httpEngine }
@@ -335,6 +341,16 @@ object InnerTubeXResolver {
      * ask is then [AudioQuality.HIGH] — highest bitrate wins — since AUTO's
      * scoring would happily settle for 251. Signed out, InnerTubeX ignores it.
      *
+     * Signed in without Premium audio, an ordinary song is asked of the
+     * signed-in WEB_REMIX first: see [signedInFirst].
+     *
+     * [anonymousOnly] keeps the ask to clients that can't carry the account
+     * ([ACCOUNT_CLIENT_IDS]), for a second ask running beside one that may be
+     * using it: see `StreamResolver`'s hedge.
+     *
+     * [client] names the one client to ask, past InnerTubeX's own rules for
+     * which may serve this track: see [VISIONOS_CLIENT].
+     *
      * @return a stream for [videoId], or null when every client InnerTubeX would
      *   try is refused or [skipClients] has ruled it out.
      * @throws com.metrolist.innertubex.extraction.StreamResolveException with a
@@ -347,36 +363,57 @@ object InnerTubeXResolver {
         requireM4a: Boolean = false,
         uploaded: Boolean = false,
         premium: Boolean = false,
+        anonymousOnly: Boolean = false,
+        client: String? = null,
         onlyClient: String? = null,
         allowSabr: Boolean = false,
         sabrAttempt: Int = 0,
         holdingLock: Boolean = false,
     ): Extracted? {
-        // The remembered-client and SABR retries call back in from inside the lock.
-        if (!holdingLock && onlyClient == null && sabrAttempt == 0) {
+        // One extract at a time owns cookie and visitor on the shared client.
+        // The remembered-client and SABR retries call back in from inside the
+        // lock and say so; a hedged second ask waits here rather than racing
+        // the first one's session state.
+        if (!holdingLock) {
             return resolveGate.withLock {
                 extract(
                     videoId, maxKbps, skipClients, requireM4a, uploaded, premium,
-                    onlyClient, allowSabr, sabrAttempt, holdingLock = true,
+                    anonymousOnly, client, onlyClient, allowSabr, sabrAttempt,
+                    holdingLock = true,
                 )
             }
         }
-        if (onlyClient == null) {
+        if (onlyClient == null && client == null && !anonymousOnly) {
             awaitReady()
             val remembered = rememberedClient()
             if (remembered != null && remembered !in skipClients && remembered !in excludedFor(videoId)) {
-                val hit = runCatching {
-                    extract(videoId, maxKbps, skipClients, requireM4a, uploaded, premium, remembered, allowSabr)
-                }.getOrNull()
+                val hit = try {
+                    extract(
+                        videoId, maxKbps, skipClients, requireM4a, uploaded, premium,
+                        onlyClient = remembered, allowSabr = allowSabr, holdingLock = true,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
                 if (hit != null) return hit
             }
         }
-        val narrowed = if (onlyClient != null) otherProfileIds(onlyClient) else emptySet()
-        // An ordinary track is minted anonymously. The signed-in visitor makes
-        // googlevideo 403 the URL; uploads and Premium still use the account.
+        val narrowed = if (onlyClient != null && client == null) otherProfileIds(onlyClient) else emptySet()
+        val excludedClients = excludedFor(videoId) + skipClients + narrowed +
+            (if (anonymousOnly) ACCOUNT_CLIENT_IDS else emptySet())
+        // Premium's rung is ~256kbps; a ceiling under that couldn't keep it.
+        val premiumOpus = premium && !requireM4a && maxKbps >= PREMIUM_OPUS_KBPS
+        // An ordinary track is minted anonymously: the signed-in visitor can
+        // make googlevideo 403 the URL. Uploads and Premium use the account,
+        // and so does the signed-in-first ask (see [signedInFirst]), whose
+        // link is probed and learned from like any other.
         val accountPlayback = uploaded || premium
-        innerTube.cookie = if (accountPlayback) Innertube.cookie else null
-        innerTube.visitorData = if (accountPlayback) {
+        val signedInDue = client == null && onlyClient == null && !anonymousOnly && !allowSabr &&
+            signedInFirst(premiumOpus, uploaded, excludedClients)
+        innerTube.cookie = if (accountPlayback || signedInDue) Innertube.cookie else null
+        innerTube.visitorData = if (accountPlayback || signedInDue) {
             Innertube.ensureVisitorData()
         } else {
             Innertube.playbackVisitorData()
@@ -386,27 +423,46 @@ object InnerTubeXResolver {
         TrackLog.d(
             TAG,
             "player session cookie=${if (innerTube.cookie.isNullOrBlank()) "ausente" else "presente"} " +
-                "visitor=${if (accountPlayback) "sesion" else "anonimo"} prefix=$visitorPrefix " +
+                "visitor=${if (accountPlayback || signedInDue) "sesion" else "anonimo"} prefix=$visitorPrefix " +
                 "via=${Http.playbackVia()}",
         )
-        // Premium's rung is ~256kbps; a ceiling under that couldn't keep it.
-        val premiumOpus = premium && !requireM4a && maxKbps >= PREMIUM_OPUS_KBPS
         var hints = ContentHints(isUploaded = true.takeIf { uploaded })
             .withPremium(premiumOpus)
             .withStreamCapabilities(allowHls = false, allowSabr = allowSabr, allowBoundedRange = true)
         if (allowSabr) hints = hints.copy(sabrFirst = true)
-        val stream = extractor.extract(
+        val audioQuality = when {
+            requireM4a -> AudioQuality.MP4
+            maxKbps <= LOW_KBPS -> AudioQuality.LOW
+            premiumOpus -> AudioQuality.HIGH
+            else -> AudioQuality.AUTO
+        }
+        suspend fun ask(askHints: ContentHints) = extractor.extract(
             videoId = videoId,
-            hints = hints,
-            excludedClients = excludedFor(videoId) + skipClients + narrowed,
-            audioQuality = when {
-                requireM4a -> AudioQuality.MP4
-                maxKbps <= LOW_KBPS -> AudioQuality.LOW
-                premiumOpus -> AudioQuality.HIGH
-                else -> AudioQuality.AUTO
-            },
+            hints = askHints,
+            excludedClients = excludedClients,
+            audioQuality = audioQuality,
             clientPlaybackNonce = generateClientPlaybackNonce(),
-        ) ?: return null
+        )
+        val stream = when {
+            client != null -> ask(hints.copy(playbackClientOverrideId = client))
+            signedInDue -> {
+                val signedIn = try {
+                    ask(hints.copy(playbackClientOverrideId = SIGNED_IN_CLIENT))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    TrackLog.d(TAG, "signed-in $SIGNED_IN_CLIENT found nothing for $videoId: ${e.message}", about = videoId)
+                    null
+                }
+                if (signedIn != null && signedIn.sabrBootstrap == null) {
+                    signedIn
+                } else {
+                    onSignedInFirstFailed()
+                    ask(hints)
+                }
+            }
+            else -> ask(hints)
+        } ?: return null
         stream.videoUrl?.takeUnless(StreamResolver::isLiveUrl)?.let { picture ->
             alongside[videoId] = VideoStream(
                 videoId = videoId,
@@ -434,7 +490,8 @@ object InnerTubeXResolver {
                     TrackLog.d(TAG, "SABR asked for a fresh player response; requesting one")
                     return extract(
                         videoId, maxKbps, skipClients, requireM4a, uploaded, premium,
-                        onlyClient, allowSabr, sabrAttempt + 1,
+                        anonymousOnly, client, onlyClient, allowSabr, sabrAttempt + 1,
+                        holdingLock = true,
                     )
                 }
             }
@@ -442,6 +499,8 @@ object InnerTubeXResolver {
             null
         }
         // A sabr: URL is not a file and not an HTTP request. Probing it crashes OkHttp.
+        // Without [allowSabr] a SABR-only answer is no answer: null, so the
+        // caller's next client or fallback gets its turn.
         val direct = stream.audioUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
         val url = sabrFile ?: direct ?: return null
         val mime = stream.mimeType.orEmpty()
@@ -505,6 +564,58 @@ object InnerTubeXResolver {
     /** SABR asked for another player response. The caller fetches one and tries once more. */
     private class SabrNeedsFreshPlayer : Exception()
 
+    // ---- Signed in first ----------------------------------------------------
+
+    /** Signed-in asks that found nothing or whose link was refused, in a row. */
+    @Volatile
+    private var signedInFailures = 0
+
+    /** Until when ([MonotonicClock]) ordinary songs skip the signed-in ask. */
+    @Volatile
+    private var signedInPausedUntil = 0L
+
+    /**
+     * Whether to ask the signed-in [SIGNED_IN_CLIENT] before InnerTubeX's usual
+     * order.
+     *
+     * Left alone, InnerTubeX asks for an ordinary song with the anonymous
+     * clients first (VISIONOS, ANDROID_VR, iOS), which can't carry an account
+     * at all, and reaches the web clients, which can, only when those fail.
+     * Premium audio, uploads and explicit or age-gated tracks already go
+     * signed in first; this does the same for everything else a signed-in
+     * listener plays. Naming the client is the only way to ask for that:
+     * InnerTubeX has no hint meaning "prefer the account".
+     *
+     * Not tried when the client has already been refused for this track. After
+     * [SIGNED_IN_FAILURE_LIMIT] failures in a row it is paused for
+     * [SIGNED_IN_PAUSE_MS]. A free account's WEB_REMIX links can be refused past
+     * the first megabyte, and every track shouldn't pay a request for that.
+     */
+    private fun signedInFirst(premiumOpus: Boolean, uploaded: Boolean, excludedClients: Set<String>): Boolean =
+        !premiumOpus && !uploaded &&
+            !Innertube.cookie.isNullOrBlank() &&
+            excludedClients.none(::isSignedInClient) &&
+            MonotonicClock.nowMs() >= signedInPausedUntil
+
+    private fun isSignedInClient(profileId: String): Boolean =
+        profileId == SIGNED_IN_CLIENT || profileId.startsWith("${SIGNED_IN_CLIENT}__")
+
+    /**
+     * How a probe of a link from [profileId] went, so the signed-in ask learns
+     * when the account's links are refused. Other clients' links say nothing about it.
+     */
+    fun onProbed(profileId: String, playable: Boolean) {
+        if (!isSignedInClient(profileId)) return
+        if (playable) signedInFailures = 0 else onSignedInFirstFailed()
+    }
+
+    private fun onSignedInFirstFailed() {
+        if (++signedInFailures < SIGNED_IN_FAILURE_LIMIT) return
+        signedInFailures = 0
+        signedInPausedUntil = MonotonicClock.nowMs() + SIGNED_IN_PAUSE_MS
+        TrackLog.w(TAG, "signed-in $SIGNED_IN_CLIENT failed $SIGNED_IN_FAILURE_LIMIT times in a row; anonymous first for a while")
+    }
+
     /** A music video's picture: a video-only stream, and the identity its fetch has to wear. */
     class VideoStream(
         val videoId: String,
@@ -532,6 +643,9 @@ object InnerTubeXResolver {
      * the request budget goes on `LOGIN_REQUIRED`s. Saying so drops them, puts
      * the signed-in clients first and retries a refused one with a fresh PoToken.
      *
+     * [client] names the one client to ask, past InnerTubeX's own rules for
+     * which clients may serve video: see [VISIONOS_CLIENT].
+     *
      * @param skipClients profiles refused for this picture already.
      * @return null when InnerTubeX found no video-only stream, which for a
      *   catalogue track (a still image as its "video") is the normal answer.
@@ -544,6 +658,7 @@ object InnerTubeXResolver {
         maxHeight: Int,
         skipClients: Set<String> = emptySet(),
         ageRestricted: Boolean = false,
+        client: String? = null,
     ): VideoStream? = resolveGate.withLock {
         innerTube.cookie = Innertube.cookie
         innerTube.visitorData = Innertube.ensureVisitorData()
@@ -554,6 +669,7 @@ object InnerTubeXResolver {
                 isAgeRestricted = true.takeIf { ageRestricted },
                 wantVideo = true,
                 maxVideoHeight = maxHeight,
+                playbackClientOverrideId = client,
             ).withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true),
             excludedClients = excludedFor(videoId) + skipClients,
             audioQuality = AudioQuality.LOW,
@@ -653,6 +769,9 @@ object InnerTubeXResolver {
     fun onSessionChanged() {
         excluded.clear()
         minted.clear()
+        // Another account, or none: what the last one's signed-in asks met says nothing of it.
+        signedInFailures = 0
+        signedInPausedUntil = 0L
         // A new cookie or visitor means a new player config and PoToken binding.
         if (prefs != null) warm(0)
         _sessionGeneration.update { it + 1 }
@@ -671,6 +790,30 @@ object InnerTubeXResolver {
     /** Itag 774, Premium's Opus rung. */
     private const val PREMIUM_OPUS_KBPS = 256
     private const val EXCLUDE_MS = 10 * 60 * 1000L
+    /**
+     * The anonymous visionOS client, as the fallback for pictures and audio
+     * both. For audio InnerTubeX has it in its own order, but behind the
+     * signed-in clients for Premium, explicit and age-restricted asks, and
+     * only for the tracks its rules allow; named, it is asked early and for
+     * any track. For pictures: InnerTubeX 0.7.0
+     * took music videos from it, and BitChord 1.9 to 1.10.1 played them that way;
+     * from 0.7.3 InnerTubeX keeps it to audio ("legacy direct playback verified
+     * for normal and explicit audio only"), unverified for video rather than
+     * found broken. Named outright, InnerTubeX lets it serve video again. That
+     * matters to listeners whose TVHTML5_SIMPLY, WEB_REMIX and WEB_CREATOR are
+     * all refused: with SABR off, those three were the only clients left.
+     */
+    const val VISIONOS_CLIENT = "VISIONOS_0_1"
+
+    /** The signed-in client an ordinary song is asked of first: YouTube Music's own web app. */
+    private const val SIGNED_IN_CLIENT = "WEB_REMIX"
+    private const val SIGNED_IN_FAILURE_LIMIT = 3
+
+    /** Every client in InnerTubeX's catalog that sends the account's cookie when there is one. */
+    private val ACCOUNT_CLIENT_IDS: Set<String> by lazy {
+        PlaybackClientCatalog.manifests.filter { it.client.loginSupported }.mapTo(HashSet()) { it.id }
+    }
+    private const val SIGNED_IN_PAUSE_MS = 30 * 60 * 1000L
     private const val MAX_REMEMBERED = 64
     /** How long a tap waits for warm-up before resolving anyway. */
     private const val WARM_WAIT_MS = 8_000L

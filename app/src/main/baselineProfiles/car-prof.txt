@@ -1,0 +1,22 @@
+# Android Auto's start-up path. Profiles recorded from the phone UI (#2053) can't reach it:
+# only a trusted controller such as Android Auto may bind the library session, so the generator
+# can't record it. Without these rules the car path is only precompiled while a blanket
+# wildcard profile is in place.
+HSPLcom/music/plavia/playback/PlaybackService$MediaLibraryCallback;->**(**)**
+HSPLcom/music/plavia/playback/PlaybackService$MediaLibraryCallback$*;->**(**)**
+HSPLcom/music/plavia/playback/CarArtwork;->**(**)**
+HSPLcom/music/plavia/playback/CarArtworkProvider;->**(**)**
+HSPLcom/music/plavia/playback/ShortLivedCache;->**(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*forCar*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*withInlineCovers*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*createFolderItem*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*createGridPlaylistItem*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*createInfoItem*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*loadFailedItem*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*autoBrowseItems*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*browsePage*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*fetchBrowsePage*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*browseItemToGridItem*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*buildContentStyleBundle*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*playableStyleFor*(**)**
+HSPLcom/music/plavia/playback/PlaybackService;->*paginate*(**)**
