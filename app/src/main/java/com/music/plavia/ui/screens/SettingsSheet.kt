@@ -96,6 +96,7 @@ import com.music.plavia.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -425,6 +426,33 @@ fun SettingsScreen(
             )
         }
     }
+    var showSupport by remember { mutableStateOf(false) }
+    val supportMailPending = remember { mutableStateOf(false) }
+    val supportMailLeft = remember { mutableStateOf(false) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
+                    if (supportMailPending.value) supportMailLeft.value = true
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                    if (supportMailPending.value && supportMailLeft.value) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.support_mail_opened),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        supportMailPending.value = false
+                        supportMailLeft.value = false
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
     val scrobbleScope = rememberCoroutineScope()
@@ -650,6 +678,12 @@ fun SettingsScreen(
                                 ),
                             )
                         },
+                    )
+                    SettingsRow(
+                        icon = SfIcons.Heart,
+                        title = stringResource(R.string.support),
+                        subtitle = stringResource(R.string.support_subtitle),
+                        onClick = { showSupport = true },
                     )
                 }
                 if (watchAvailable) {
@@ -2264,6 +2298,17 @@ fun SettingsScreen(
         )
     }
 
+    if (showSupport) {
+        SupportSheet(
+            account = account,
+            onDismiss = { showSupport = false },
+            onMailOpening = { supportMailPending.value = true },
+            onMailCancelled = {
+                supportMailPending.value = false
+                supportMailLeft.value = false
+            },
+        )
+    }
     if (showListenBrainzTokenDialog) {
         var tokenInput by remember { mutableStateOf(listenBrainzToken) }
         AlertDialog(

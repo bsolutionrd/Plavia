@@ -1,0 +1,17 @@
+# Blueprint for the Subsonic FLAC addon.
+# rootDir is relative to the Plavia repository root.
+# Render sets PORT. Do not override it.
+services:
+  - type: web
+    name: plavia-subsonic-flac
+    runtime: node
+    plan: free
+    rootDir: backend/addons/subsonic-flac
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: CONFIG_SECRET
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        value: https://addons.perezsystems.com

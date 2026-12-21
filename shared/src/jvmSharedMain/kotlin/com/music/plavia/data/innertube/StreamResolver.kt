@@ -332,7 +332,7 @@ object StreamResolver {
      * which happens for every YouTube-queued track whether or not another
      * source ends up serving its bytes, since the YouTube walk always runs
      * alongside a substitute lookup rather than only when one fails. So a
-     * track substituted to JioSaavn or an addon still carries the figure its
+     * track substituted to another catalogue or an addon still carries the figure its
      * YouTube counterpart resolved.
      */
     fun loudnessDbFor(videoId: String): Double? = loudness[videoId]

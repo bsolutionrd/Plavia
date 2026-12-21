@@ -291,10 +291,49 @@ object TrackMatcher {
     }
 
     /**
+     * Why [score] refused [candidate], or null when it accepted it.
+     *
+     * Debug only. Walks the same checks as [score] and does not decide a match.
+     */
+    fun rejection(candidate: Song, target: Target): String? {
+        if (score(candidate, target) != null) return null
+        val wanted = parseTitle(target.title, target.artist)
+        val got = parseTitle(candidate.title, candidate.artist)
+        if (wanted.core.isBlank() || got.core.isBlank()) return "título"
+        val isTitleMatch = when {
+            wanted.core == got.core -> true
+            romajiOf(wanted.core) == romajiOf(got.core) -> true
+            isTranslationMatch(wanted, got) -> true
+            wanted.core.length <= 3 || got.core.length <= 3 -> false
+            else -> wanted.core.contains(got.core) || got.core.contains(wanted.core)
+        }
+        if (!isTitleMatch) return "título"
+        val albumMarks = albumVersionMarkers(candidate.albumName)
+        val effectiveVersions = got.versions + (albumMarks intersect NOVOCAL_TAKES) +
+            (albumMarks intersect wanted.versions)
+        if (wanted.versions != effectiveVersions) return "versión"
+        if (artistScore(target.artist, candidate.artist) == null &&
+            !(!target.isVideo && withinSeconds(candidate, target, CREDIT_OVERRIDE_SEC))
+        ) {
+            return "artista"
+        }
+        if (durationScore(
+                target.durationSec,
+                secondsOf(candidate.durationText),
+                allowVideoDrift = artistScore(target.artist, candidate.artist) != null,
+            ) == null
+        ) {
+            return "duración"
+        }
+        if (explicitScore(target.isExplicit, candidate.isExplicit) == null) return "explícito"
+        return "umbral"
+    }
+
+    /**
      * Whether otherwise valid rows describe more than one release while the
      * requested track gives us no release with which to choose between them.
      *
-     * JioSaavn has catalogue collisions where title and artist are identical
+     * another catalogue has catalogue collisions where title and artist are identical
      * but the audio is not. Picking the runtime-nearest row is unsafe there:
      * a different recording can be only a second nearer than the wanted one.
      * The caller uses this as a conservative source miss and leaves the track
@@ -316,7 +355,7 @@ object TrackMatcher {
     }
 
     /**
-     * Resolves a JioSaavn release collision only when one candidate is plainly
+     * Resolves a another catalogue release collision only when one candidate is plainly
      * more specifically credited than every other close-duration candidate.
      *
      * A film's original release often names the complete vocal ensemble while
