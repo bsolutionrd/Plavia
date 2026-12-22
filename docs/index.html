@@ -149,6 +149,9 @@
   .btn a svg{width:20px;height:20px;fill:currentColor;flex:0 0 auto}
   .btn .primary{background:linear-gradient(92deg,var(--red),var(--orange));color:#fff}
   .btn .ghost{background:#fff;color:#000}
+  .dl.pc{margin-top:18px}
+  .pc-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .pc-btns .btn{margin-top:0;padding-top:18px}
 
   /* ---------- Update notice ---------- */
   .upd-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
@@ -240,7 +243,7 @@
     .hero-grid{grid-template-columns:1fr;gap:40px}
     .phones{gap:16px}
     .phone{width:min(210px,42vw)}
-    .dl-grid,.upd-grid{grid-template-columns:1fr}
+    .dl-grid,.upd-grid,.pc-btns{grid-template-columns:1fr}
   }
   @media (max-width:560px){
     .funcs{grid-template-columns:1fr}
@@ -307,7 +310,7 @@
 
   <section id="descargar" aria-labelledby="descargar-t">
     <h2 id="descargar-t" data-i18n="download_title">Descargar Plavia</h2>
-    <p class="sub" data-i18n="download_sub">Android e iOS viven en GitHub, cada uno en su propia release: la de Android es la principal y la de iOS va aparte, para que ningún aviso de actualización se cruce entre plataformas.</p>
+    <p class="sub" data-i18n="download_sub">Android, iOS y PC viven en GitHub, cada uno en su propia release, para que ningún aviso de actualización se cruce entre plataformas.</p>
 
     <div class="dl-grid">
       <article class="dl">
@@ -374,6 +377,28 @@
         </div>
       </article>
     </div>
+
+    <article class="dl pc">
+      <div class="dl-head">
+        <svg viewbox="0 0 24 24" fill="none" stroke="#ff6a1a" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M9 20h6M12 16v4"></path></svg>
+        <div>
+          <h3>PC</h3>
+          <div class="dl-sub" data-i18n="pc_sub">Windows, macOS y Linux</div>
+        </div>
+      </div>
+      <p data-i18n="pc_card_p">Plavia también está en tu computadora, con su propia release en GitHub. Elige tu sistema y baja el instalador.</p>
+      <ul class="files">
+        <li><span class="file-label">Windows</span><span data-i18n="pc_win_desc">Instalador .exe (64 bits)</span></li>
+        <li><span class="file-label">macOS</span><span data-i18n="pc_mac_desc">.dmg para Apple Silicon e Intel</span></li>
+        <li><span class="file-label">Linux</span><span data-i18n="pc_linux_desc">AppImage y .deb</span></li>
+      </ul>
+      <p data-i18n="pc_note">La primera vez, Windows SmartScreen o macOS Gatekeeper pueden pedir confirmación: elige permitir o ejecutar de todas formas.</p>
+      <div class="pc-btns">
+        <div class="btn"><a class="primary" href="https://github.com/bsolutionrd/Plavia-PC/releases/latest" target="_blank" rel="noopener"><svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg><span data-i18n="download_pc_windows_btn">Descargar para Windows</span></a></div>
+        <div class="btn"><a class="ghost" href="https://github.com/bsolutionrd/Plavia-PC/releases/latest" target="_blank" rel="noopener"><svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg><span data-i18n="download_pc_macos_btn">Descargar para macOS</span></a></div>
+        <div class="btn"><a class="ghost" href="https://github.com/bsolutionrd/Plavia-PC/releases/latest" target="_blank" rel="noopener"><svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg><span data-i18n="download_pc_linux_btn">Descargar para Linux</span></a></div>
+      </div>
+    </article>
   </section>
 
   <section aria-labelledby="avisos-t">
@@ -582,7 +607,7 @@
     "shot_android_alt": "Plavia on Android: home with your mix of the day, local premiere and worldwide premiere",
     "shot_iphone_alt": "Plavia on iPhone: home with your mix of the day and local premiere",
     "download_title": "Download Plavia",
-    "download_sub": "Android and iOS live on GitHub, each in its own release: Android is the main one and iOS is separate, so no update notice crosses between platforms.",
+    "download_sub": "Android, iOS and PC live on GitHub, each in its own release, so no update notice crosses between platforms.",
     "android_signed": "Signed APK",
     "android_card_p": "Four APKs in the release. If you do not know which one is for your phone, download the universal one: it works on any Android.",
     "file_recommended": "Recommended",
@@ -601,6 +626,15 @@
     "ios_step2_html": "Sign and install it with your usual <b>sideload</b> tool.",
     "ios_step3_html": "When there is an update, Plavia notifies you and sends you to GitHub to download it.",
     "download_ios_btn": "Download .IPA for iOS",
+    "pc_sub": "Windows, macOS and Linux",
+    "pc_card_p": "Plavia is also on your computer, with its own GitHub release. Pick your system and download the installer.",
+    "pc_win_desc": ".exe installer (64-bit)",
+    "pc_mac_desc": ".dmg for Apple Silicon and Intel",
+    "pc_linux_desc": "AppImage and .deb",
+    "pc_note": "The first time, Windows SmartScreen or macOS Gatekeeper may ask for confirmation: choose allow or run anyway.",
+    "download_pc_windows_btn": "Download for Windows",
+    "download_pc_macos_btn": "Download for macOS",
+    "download_pc_linux_btn": "Download for Linux",
     "update_title": "Update notice",
     "update_toggle_aria": "View the notice by platform",
     "update_android_aria": "Notice on Android",
@@ -692,7 +726,7 @@
     "shot_android_alt": "Plavia en Android: inicio con «Buenas noches, Luis», tu mezcla del día, estreno local y estreno mundial",
     "shot_iphone_alt": "Plavia en iPhone: inicio con «Buenas noches, Reilyn», tu mezcla del día y estreno local",
     "download_title": "Descargar Plavia",
-    "download_sub": "Android e iOS viven en GitHub, cada uno en su propia release: la de Android es la principal y la de iOS va aparte, para que ningún aviso de actualización se cruce entre plataformas.",
+    "download_sub": "Android, iOS y PC viven en GitHub, cada uno en su propia release, para que ningún aviso de actualización se cruce entre plataformas.",
     "android_signed": "APK firmado",
     "android_card_p": "Cuatro APK en la release. Si no sabes cuál es el de tu teléfono, baja el universal: funciona en cualquier Android.",
     "file_recommended": "Recomendado",
@@ -711,6 +745,15 @@
     "ios_step2_html": "Fírmala e instálala con tu herramienta de <b>sideload</b> de siempre.",
     "ios_step3_html": "Cuando haya una actualización, Plavia te avisa y te manda a GitHub a bajarla.",
     "download_ios_btn": "Descargar .IPA para iOS",
+    "pc_sub": "Windows, macOS y Linux",
+    "pc_card_p": "Plavia también está en tu computadora, con su propia release en GitHub. Elige tu sistema y baja el instalador.",
+    "pc_win_desc": "Instalador .exe (64 bits)",
+    "pc_mac_desc": ".dmg para Apple Silicon e Intel",
+    "pc_linux_desc": "AppImage y .deb",
+    "pc_note": "La primera vez, Windows SmartScreen o macOS Gatekeeper pueden pedir confirmación: elige permitir o ejecutar de todas formas.",
+    "download_pc_windows_btn": "Descargar para Windows",
+    "download_pc_macos_btn": "Descargar para macOS",
+    "download_pc_linux_btn": "Descargar para Linux",
     "update_title": "Aviso de actualización",
     "update_toggle_aria": "Ver el aviso según la plataforma",
     "update_android_aria": "Aviso en Android",
@@ -802,7 +845,7 @@
     "shot_android_alt": "Plavia no Android: início com sua mistura do dia, estreia local e estreia mundial",
     "shot_iphone_alt": "Plavia no iPhone: início com sua mistura do dia e estreia local",
     "download_title": "Baixar o Plavia",
-    "download_sub": "Android e iOS ficam no GitHub, cada um em sua própria release: a do Android é a principal e a do iOS é separada, para nenhum aviso de atualização se cruzar entre plataformas.",
+    "download_sub": "Android, iOS e PC ficam no GitHub, cada um em sua própria release, para nenhum aviso de atualização se cruzar entre plataformas.",
     "android_signed": "APK assinado",
     "android_card_p": "Quatro APKs na release. Se você não sabe qual é o do seu telefone, baixe o universal: funciona em qualquer Android.",
     "file_recommended": "Recomendado",
@@ -821,6 +864,15 @@
     "ios_step2_html": "Assine e instale com sua ferramenta de <b>sideload</b> de sempre.",
     "ios_step3_html": "Quando houver uma atualização, o Plavia avisa e manda você ao GitHub para baixá-la.",
     "download_ios_btn": "Baixar .IPA para iOS",
+    "pc_sub": "Windows, macOS e Linux",
+    "pc_card_p": "O Plavia também está no seu computador, com sua própria release no GitHub. Escolha seu sistema e baixe o instalador.",
+    "pc_win_desc": "Instalador .exe (64 bits)",
+    "pc_mac_desc": ".dmg para Apple Silicon e Intel",
+    "pc_linux_desc": "AppImage e .deb",
+    "pc_note": "Na primeira vez, o Windows SmartScreen ou o macOS Gatekeeper podem pedir confirmação: escolha permitir ou executar mesmo assim.",
+    "download_pc_windows_btn": "Baixar para Windows",
+    "download_pc_macos_btn": "Baixar para macOS",
+    "download_pc_linux_btn": "Baixar para Linux",
     "update_title": "Aviso de atualização",
     "update_toggle_aria": "Ver o aviso por plataforma",
     "update_android_aria": "Aviso no Android",
@@ -912,7 +964,7 @@
     "shot_android_alt": "Plavia sur Android : accueil avec votre mix du jour, sortie locale et sortie mondiale",
     "shot_iphone_alt": "Plavia sur iPhone : accueil avec votre mix du jour et sortie locale",
     "download_title": "Télécharger Plavia",
-    "download_sub": "Android et iOS vivent sur GitHub, chacun dans sa propre release : celle d’Android est la principale et celle d’iOS est séparée, pour qu’aucun avis de mise à jour ne se croise entre plateformes.",
+    "download_sub": "Android, iOS et PC vivent sur GitHub, chacun dans sa propre release, pour qu’aucun avis de mise à jour ne se croise entre plateformes.",
     "android_signed": "APK signé",
     "android_card_p": "Quatre APK dans la release. Si vous ne savez pas lequel correspond à votre téléphone, téléchargez l’universel : il fonctionne sur tous les Android.",
     "file_recommended": "Recommandé",
@@ -931,6 +983,15 @@
     "ios_step2_html": "Signez-le et installez-le avec votre outil de <b>sideload</b> habituel.",
     "ios_step3_html": "Lorsqu’une mise à jour sera disponible, Plavia vous préviendra et vous enverra sur GitHub pour la télécharger.",
     "download_ios_btn": "Télécharger l’.IPA pour iOS",
+    "pc_sub": "Windows, macOS et Linux",
+    "pc_card_p": "Plavia est aussi sur votre ordinateur, avec sa propre release sur GitHub. Choisissez votre système et téléchargez l’installateur.",
+    "pc_win_desc": "Installateur .exe (64 bits)",
+    "pc_mac_desc": ".dmg pour Apple Silicon et Intel",
+    "pc_linux_desc": "AppImage et .deb",
+    "pc_note": "La première fois, Windows SmartScreen ou macOS Gatekeeper peuvent demander confirmation : choisissez autoriser ou exécuter quand même.",
+    "download_pc_windows_btn": "Télécharger pour Windows",
+    "download_pc_macos_btn": "Télécharger pour macOS",
+    "download_pc_linux_btn": "Télécharger pour Linux",
     "update_title": "Avis de mise à jour",
     "update_toggle_aria": "Voir l’avis selon la plateforme",
     "update_android_aria": "Avis sur Android",
