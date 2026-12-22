@@ -17,8 +17,8 @@
 [![Listening now](https://perezsystems.com/plavia-stats/badge.php)](https://perezsystems.com/plavia-stats/live.php)
 <br>
 <strong>iOS</strong><br>
-[![iOS release](https://img.shields.io/badge/release-v1.39-007ec6?style=for-the-badge&labelColor=0d1117)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.39)
-[![iOS downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fperezsystems.com%2Fplavia-stats%2Fios-downloads.php&style=for-the-badge&labelColor=0d1117&label=downloads)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.39)
+[![iOS release](https://img.shields.io/badge/release-iOS-007ec6?style=for-the-badge&labelColor=0d1117)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.40)
+[![iOS downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fperezsystems.com%2Fplavia-stats%2Fios-downloads.php&style=for-the-badge&labelColor=0d1117&label=downloads)](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.40)
 
 The live count is anonymous: only devices that are playing, with no accounts and no songs. It turns off in Settings → Privacy.
 
@@ -101,11 +101,11 @@ Plavia is a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by Ku
 <h1><a id="download"></a>Download</h1>
 
 <a href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
-<a href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.39" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/ios/cozy.svg" alt="Download for iOS" height="55"/></a>
+<a href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.40" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/ios/cozy.svg" alt="Download for iOS" height="55"/></a>
 
 **Android:** grab the latest signed APK from the [Releases](https://github.com/bsolutionrd/Plavia/releases) page — the universal APK works on any Android device; the split APKs are smaller builds for each CPU. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
-**iOS:** grab the unsigned `.ipa` from the [Plavia iOS 1.39](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.39) release and install it by sideloading with your own certificate (AltStore, SideStore or similar). Requires iOS 16 or later.
+**iOS:** grab the unsigned `.ipa` from the [Plavia iOS](https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.40) release and install it by sideloading with your own certificate (AltStore, SideStore or similar). Requires iOS 16 or later.
 
 </div>
 
