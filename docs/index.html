@@ -67,6 +67,7 @@
   .badge .name{display:block;font-size:21px;font-weight:800;line-height:1.15}
   .badge .name.android{color:var(--green)}
   .badge .name.ios{color:#fff}
+  .badge .name.pc{color:#ffb199}
   /* ---------- Phone mockups ---------- */
   .phones{display:flex;justify-content:center;gap:22px;align-items:flex-end;padding-top:16px}
   .phone-col{display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -271,8 +272,8 @@
         <img class="brand-logo" src="plavia-logo.png" alt="Plavia — Play Everywhere" width="2736" height="912">
 </div>
 
-      <h1 data-i18n-html="hero_title_html">Tu música,<br>en <span class="grad">Android</span> y<br>en <span class="grad">iPhone</span>.</h1>
-      <p class="lede" data-i18n-html="hero_lede_html">Plavia ya está disponible en las dos plataformas: el <strong>APK para Android</strong> y ahora también la <strong>.IPA para iOS</strong>, directo desde GitHub.</p>
+      <h1 data-i18n-html="hero_title_html">Tu música,<br>en <span class="grad">Android</span>, <span class="grad">iPhone</span><br>y <span class="grad">PC</span>.</h1>
+      <p class="lede" data-i18n-html="hero_lede_html">Plavia ya está disponible en las tres plataformas: el <strong>APK para Android</strong>, la <strong>.IPA para iOS</strong> y los <strong>instaladores para PC</strong> (Windows, macOS y Linux), directo desde GitHub.</p>
 
       <div class="badges">
         <a class="badge" data-platform="android" href="https://github.com/bsolutionrd/Plavia/releases" target="_blank" rel="noopener" aria-label="Disponible en Android — descargar Plavia para Android desde GitHub" data-i18n-aria="badge_android_aria" data-dl-apk="">
@@ -282,6 +283,10 @@
         <a class="badge" data-platform="ios" href="https://github.com/bsolutionrd/Plavia/releases/tag/ios-v1.40" target="_blank" rel="noopener" aria-label="Disponible en iOS — descargar Plavia para iOS (.IPA) desde GitHub" data-i18n-aria="badge_ios_aria">
           <svg viewbox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M16.36 12.76c.03 2.89 2.53 3.85 2.56 3.86-.02.07-.4 1.37-1.32 2.71-.8 1.16-1.62 2.31-2.92 2.33-1.28.02-1.69-.75-3.15-.75-1.46 0-1.92.73-3.12.78-1.25.05-2.2-1.25-3-2.4C3.77 17.3 2.5 12.6 4.15 10.2c.82-1.19 2.28-1.89 3.87-1.89 1.21 0 2.35.82 3.09.82.74 0 2.13-1.01 3.59-.86.61.03 2.34.25 3.44 1.85-.09.06-2.05 1.2-2.03 3.64h.25ZM13.9 6.06c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.71-1.15 1.84-1 2.93 1.06.08 2.14-.54 2.8-1.34Z"></path></svg>
           <span><span class="over" data-i18n="badge_over">Disponible en</span><span class="name ios">iOS</span></span>
+        </a>
+        <a class="badge" data-platform="pc" href="https://github.com/bsolutionrd/Plavia-PC/releases/latest" target="_blank" rel="noopener" aria-label="Disponible en PC — descargar Plavia para Windows, macOS y Linux desde GitHub" data-i18n-aria="badge_pc_aria">
+          <svg viewbox="0 0 24 24" fill="#ffb199" aria-hidden="true"><path d="M3 4h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm1 2v9h16V6H4Z"></path></svg>
+          <span><span class="over" data-i18n="badge_over">Disponible en</span><span class="name pc">PC</span></span>
         </a>
       </div>
 
@@ -408,9 +413,11 @@
         <div class="toggle" role="group" aria-label="Ver el aviso según la plataforma" data-i18n-aria="update_toggle_aria">
           <button type="button" id="tab-android" aria-pressed="true" aria-label="Aviso en Android" data-i18n-aria="update_android_aria">Android</button>
           <button type="button" id="tab-ios" aria-pressed="false" aria-label="Aviso en iOS" data-i18n-aria="update_ios_aria">iOS</button>
+          <button type="button" id="tab-pc" aria-pressed="false" aria-label="Aviso en PC" data-i18n-aria="update_pc_aria">PC</button>
         </div>
         <p class="upd-copy" id="copy-android" data-i18n-html="update_copy_android_html">En <b>Android</b>, Plavia revisa la release principal de GitHub y te avisa dentro de la app. Al aceptar, descarga el APK nuevo y verifica su <b>SHA-256 y tamaño</b> antes de instalarlo.</p>
         <p class="upd-copy" id="copy-ios" hidden data-i18n-html="update_copy_ios_html">En <b>iOS</b> el aviso será igual, pero como la .IPA no se puede instalar sola, el botón te llevará a la <b>release de iOS en GitHub</b> para descargar la actualización e instalarla con tu método de sideload.</p>
+        <p class="upd-copy" id="copy-pc" hidden data-i18n-html="update_copy_pc_html">En <b>PC</b>, Plavia te avisa dentro de la app cuando haya una versión nueva. Al aceptar, descargas el <b>instalador nuevo</b> para tu sistema y lo instalas encima, sin perder tu biblioteca.</p>
       </div>
 
       <div>
@@ -425,14 +432,25 @@
 </div>
         </div>
 
-        <div class="alert" id="alert-ios" hidden role="img" aria-label="Ejemplo del aviso en iOS: Actualización disponible en GitHub, con botones Ir a GitHub y Ahora no" data-i18n-aria="alert_ios_aria">
+        <div class="alert" id="alert-ios" hidden role="img" aria-label="Ejemplo del aviso en iOS: Actualización disponible, con botones Descargar e instalar y Ahora no" data-i18n-aria="alert_ios_aria">
           <div class="alert-top">
             <img class="alert-icon" src="plavia-icon.png" alt="" aria-hidden="true" width="1600" height="1600"><span class="alert-app">Plavia · iOS</span>
           </div>
           <h3 data-i18n="alert_title">Actualización disponible</h3>
           <p data-i18n="alert_ios_p">Hay una actualización de Plavia. Descarga la .IPA desde GitHub para instalarla.</p>
           <div class="alert-actions">
-<span class="later" data-i18n="alert_later">Ahora no</span><span class="go" data-i18n="alert_go_github">Ir a GitHub</span>
+<span class="later" data-i18n="alert_later">Ahora no</span><span class="go" data-i18n="alert_go_github">Descargar e instalar</span>
+</div>
+        </div>
+
+        <div class="alert" id="alert-pc" hidden role="img" aria-label="Ejemplo del aviso en PC: Actualización disponible, con botones Descargar e instalar y Ahora no" data-i18n-aria="alert_pc_aria">
+          <div class="alert-top">
+            <img class="alert-icon" src="plavia-icon.png" alt="" aria-hidden="true" width="1600" height="1600"><span class="alert-app">Plavia · PC</span>
+          </div>
+          <h3 data-i18n="alert_title">Actualización disponible</h3>
+          <p data-i18n="alert_pc_p">Hay una actualización de Plavia para tu computadora. Descarga el instalador nuevo e instálalo.</p>
+          <div class="alert-actions">
+<span class="later" data-i18n="alert_later">Ahora no</span><span class="go" data-i18n="alert_download_install">Descargar e instalar</span>
 </div>
         </div>
       </div>
@@ -599,11 +617,12 @@
     "foot_credit": "Developed by <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> and <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
     "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
     "foot_affil": "Not affiliated with, endorsed by, or connected to YouTube or Google.",
-    "hero_title_html": "Your music,<br>on <span class=\"grad\">Android</span> and<br>on <span class=\"grad\">iPhone</span>.",
-    "hero_lede_html": "Plavia is now available on both platforms: the <strong>APK for Android</strong> and now the <strong>.IPA for iOS</strong> too, straight from GitHub.",
+    "hero_title_html": "Your music,<br>on <span class=\"grad\">Android</span>, <span class=\"grad\">iPhone</span><br>and <span class=\"grad\">PC</span>.",
+    "hero_lede_html": "Plavia is now available on all three platforms: the <strong>APK for Android</strong>, the <strong>.IPA for iOS</strong> and the <strong>PC installers</strong> (Windows, macOS and Linux), straight from GitHub.",
     "badge_over": "Available on",
     "badge_android_aria": "Available on Android — download Plavia for Android from GitHub",
     "badge_ios_aria": "Available on iOS — download Plavia for iOS (.IPA) from GitHub",
+    "badge_pc_aria": "Available on PC — download Plavia for Windows, macOS and Linux from GitHub",
     "shot_android_alt": "Plavia on Android: home with your mix of the day, local premiere and worldwide premiere",
     "shot_iphone_alt": "Plavia on iPhone: home with your mix of the day and local premiere",
     "download_title": "Download Plavia",
@@ -639,16 +658,20 @@
     "update_toggle_aria": "View the notice by platform",
     "update_android_aria": "Notice on Android",
     "update_ios_aria": "Notice on iOS",
+    "update_pc_aria": "Notice on PC",
     "update_copy_android_html": "On <b>Android</b>, Plavia checks the main GitHub release and notifies you inside the app. When you accept, it downloads the new APK and verifies its <b>SHA-256 and size</b> before installing it.",
     "update_copy_ios_html": "On <b>iOS</b> the notice will be the same, but because the .IPA cannot install itself, the button will take you to the <b>iOS release on GitHub</b> to download the update and install it with your sideload method.",
+    "update_copy_pc_html": "On <b>PC</b>, Plavia notifies you inside the app when a new version is out. When you accept, you download the <b>new installer</b> for your system and install it over the old one, without losing your library.",
     "alert_android_aria": "Example of the Android notice: Update available, with Download and install and Not now buttons",
-    "alert_ios_aria": "Example of the iOS notice: Update available on GitHub, with Go to GitHub and Not now buttons",
+    "alert_ios_aria": "Example of the iOS notice: Update available, with Download and install and Not now buttons",
+    "alert_pc_aria": "Example of the PC notice: Update available, with Download and install and Not now buttons",
     "alert_title": "Update available",
     "alert_android_p": "The Plavia update is now on GitHub. It downloads and is verified before installing.",
     "alert_ios_p": "There is a Plavia update. Download the .IPA from GitHub to install it.",
+    "alert_pc_p": "There is a Plavia update for your computer. Download the new installer and install it.",
     "alert_later": "Not now",
     "alert_download_install": "Download and install",
-    "alert_go_github": "Go to GitHub",
+    "alert_go_github": "Download and install",
     "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia is free and always will be.</strong> If it has earned a place in your rotation, you can support it here:",
     "donate_desc": "Support Plavia’s development directly through GitHub.",
     "footer_fork_html": "Fork of <b>BitChord</b>, by Kushagra Singh",
@@ -718,11 +741,12 @@
     "foot_credit": "Desarrollado por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> y <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
     "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
     "foot_affil": "Sin afiliación, respaldo ni conexión con YouTube o Google.",
-    "hero_title_html": "Tu música,<br>en <span class=\"grad\">Android</span> y<br>en <span class=\"grad\">iPhone</span>.",
-    "hero_lede_html": "Plavia ya está disponible en las dos plataformas: el <strong>APK para Android</strong> y ahora también la <strong>.IPA para iOS</strong>, directo desde GitHub.",
+    "hero_title_html": "Tu música,<br>en <span class=\"grad\">Android</span>, <span class=\"grad\">iPhone</span><br>y <span class=\"grad\">PC</span>.",
+    "hero_lede_html": "Plavia ya está disponible en las tres plataformas: el <strong>APK para Android</strong>, la <strong>.IPA para iOS</strong> y los <strong>instaladores para PC</strong> (Windows, macOS y Linux), directo desde GitHub.",
     "badge_over": "Disponible en",
     "badge_android_aria": "Disponible en Android — descargar Plavia para Android desde GitHub",
     "badge_ios_aria": "Disponible en iOS — descargar Plavia para iOS (.IPA) desde GitHub",
+    "badge_pc_aria": "Disponible en PC — descargar Plavia para Windows, macOS y Linux desde GitHub",
     "shot_android_alt": "Plavia en Android: inicio con «Buenas noches, Luis», tu mezcla del día, estreno local y estreno mundial",
     "shot_iphone_alt": "Plavia en iPhone: inicio con «Buenas noches, Reilyn», tu mezcla del día y estreno local",
     "download_title": "Descargar Plavia",
@@ -758,16 +782,20 @@
     "update_toggle_aria": "Ver el aviso según la plataforma",
     "update_android_aria": "Aviso en Android",
     "update_ios_aria": "Aviso en iOS",
+    "update_pc_aria": "Aviso en PC",
     "update_copy_android_html": "En <b>Android</b>, Plavia revisa la release principal de GitHub y te avisa dentro de la app. Al aceptar, descarga el APK nuevo y verifica su <b>SHA-256 y tamaño</b> antes de instalarlo.",
     "update_copy_ios_html": "En <b>iOS</b> el aviso será igual, pero como la .IPA no se puede instalar sola, el botón te llevará a la <b>release de iOS en GitHub</b> para descargar la actualización e instalarla con tu método de sideload.",
+    "update_copy_pc_html": "En <b>PC</b>, Plavia te avisa dentro de la app cuando haya una versión nueva. Al aceptar, descargas el <b>instalador nuevo</b> para tu sistema y lo instalas encima, sin perder tu biblioteca.",
     "alert_android_aria": "Ejemplo del aviso en Android: Actualización disponible, con botones Descargar e instalar y Ahora no",
-    "alert_ios_aria": "Ejemplo del aviso en iOS: Actualización disponible en GitHub, con botones Ir a GitHub y Ahora no",
+    "alert_ios_aria": "Ejemplo del aviso en iOS: Actualización disponible, con botones Descargar e instalar y Ahora no",
+    "alert_pc_aria": "Ejemplo del aviso en PC: Actualización disponible, con botones Descargar e instalar y Ahora no",
     "alert_title": "Actualización disponible",
     "alert_android_p": "La actualización de Plavia ya está en GitHub. Se descarga y se verifica antes de instalar.",
     "alert_ios_p": "Hay una actualización de Plavia. Descarga la .IPA desde GitHub para instalarla.",
+    "alert_pc_p": "Hay una actualización de Plavia para tu computadora. Descarga el instalador nuevo e instálalo.",
     "alert_later": "Ahora no",
     "alert_download_install": "Descargar e instalar",
-    "alert_go_github": "Ir a GitHub",
+    "alert_go_github": "Descargar e instalar",
     "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia es gratis y siempre lo será.</strong> Si se ganó un lugar en tu rotación, puedes apoyar aquí:",
     "donate_desc": "Apoya el desarrollo de Plavia directamente a través de GitHub.",
     "footer_fork_html": "Fork de <b>BitChord</b>, de Kushagra Singh",
@@ -837,11 +865,12 @@
     "foot_credit": "Desenvolvido por <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> e <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
     "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
     "foot_affil": "Sem afiliação, endosso ou conexão com o YouTube ou o Google.",
-    "hero_title_html": "Sua música,<br>no <span class=\"grad\">Android</span> e<br>no <span class=\"grad\">iPhone</span>.",
-    "hero_lede_html": "O Plavia já está disponível nas duas plataformas: o <strong>APK para Android</strong> e agora também o <strong>.IPA para iOS</strong>, direto do GitHub.",
+    "hero_title_html": "Sua música,<br>no <span class=\"grad\">Android</span>, <span class=\"grad\">iPhone</span><br>e <span class=\"grad\">PC</span>.",
+    "hero_lede_html": "O Plavia já está disponível nas três plataformas: o <strong>APK para Android</strong>, o <strong>.IPA para iOS</strong> e os <strong>instaladores para PC</strong> (Windows, macOS e Linux), direto do GitHub.",
     "badge_over": "Disponível em",
     "badge_android_aria": "Disponível em Android — baixar o Plavia para Android no GitHub",
     "badge_ios_aria": "Disponível em iOS — baixar o Plavia para iOS (.IPA) no GitHub",
+    "badge_pc_aria": "Disponível em PC — baixar o Plavia para Windows, macOS e Linux no GitHub",
     "shot_android_alt": "Plavia no Android: início com sua mistura do dia, estreia local e estreia mundial",
     "shot_iphone_alt": "Plavia no iPhone: início com sua mistura do dia e estreia local",
     "download_title": "Baixar o Plavia",
@@ -877,16 +906,20 @@
     "update_toggle_aria": "Ver o aviso por plataforma",
     "update_android_aria": "Aviso no Android",
     "update_ios_aria": "Aviso no iOS",
+    "update_pc_aria": "Aviso no PC",
     "update_copy_android_html": "No <b>Android</b>, o Plavia verifica a release principal do GitHub e avisa dentro do app. Ao aceitar, baixa o novo APK e verifica seu <b>SHA-256 e tamanho</b> antes de instalar.",
     "update_copy_ios_html": "No <b>iOS</b>, o aviso será igual, mas como o .IPA não pode se instalar sozinho, o botão levará você à <b>release do iOS no GitHub</b> para baixar a atualização e instalá-la com seu método de sideload.",
+    "update_copy_pc_html": "No <b>PC</b>, o Plavia avisa dentro do app quando houver uma versão nova. Ao aceitar, você baixa o <b>novo instalador</b> para seu sistema e instala por cima, sem perder sua biblioteca.",
     "alert_android_aria": "Exemplo do aviso no Android: Atualização disponível, com botões Baixar e instalar e Agora não",
-    "alert_ios_aria": "Exemplo do aviso no iOS: Atualização disponível no GitHub, com botões Ir ao GitHub e Agora não",
+    "alert_ios_aria": "Exemplo do aviso no iOS: Atualização disponível, com botões Baixar e instalar e Agora não",
+    "alert_pc_aria": "Exemplo do aviso no PC: Atualização disponível, com botões Baixar e instalar e Agora não",
     "alert_title": "Atualização disponível",
     "alert_android_p": "A atualização do Plavia já está no GitHub. Ela é baixada e verificada antes da instalação.",
     "alert_ios_p": "Há uma atualização do Plavia. Baixe o .IPA do GitHub para instalá-la.",
+    "alert_pc_p": "Há uma atualização do Plavia para seu computador. Baixe o novo instalador e instale.",
     "alert_later": "Agora não",
     "alert_download_install": "Baixar e instalar",
-    "alert_go_github": "Ir ao GitHub",
+    "alert_go_github": "Baixar e instalar",
     "donate_intro_html": "<strong style=\"color:var(--text)\">O Plavia é gratuito e sempre será.</strong> Se ele conquistou um lugar na sua rotação, você pode apoiar aqui:",
     "donate_desc": "Apoie o desenvolvimento do Plavia diretamente pelo GitHub.",
     "footer_fork_html": "Fork do <b>BitChord</b>, de Kushagra Singh",
@@ -956,11 +989,12 @@
     "foot_credit": "Développé par <a href=\"https://perezsystems.com\" target=\"_blank\" rel=\"noopener noreferrer\">Perez Systems</a> et <a href=\"https://blacksolution.com.do\" target=\"_blank\" rel=\"noopener noreferrer\">Black Solution</a>",
     "foot_fork": "Forked from <a href=\"https://github.com/kushagrasinghx/BitChord\" target=\"_blank\" rel=\"noopener noreferrer\">BitChord</a> by Kushagra Singh",
     "foot_affil": "Sans affiliation, approbation ni lien avec YouTube ou Google.",
-    "hero_title_html": "Votre musique,<br>sur <span class=\"grad\">Android</span> et<br>sur <span class=\"grad\">iPhone</span>.",
-    "hero_lede_html": "Plavia est désormais disponible sur les deux plateformes : l’<strong>APK pour Android</strong> et maintenant aussi l’<strong>.IPA pour iOS</strong>, directement depuis GitHub.",
+    "hero_title_html": "Votre musique,<br>sur <span class=\"grad\">Android</span>, <span class=\"grad\">iPhone</span><br>et <span class=\"grad\">PC</span>.",
+    "hero_lede_html": "Plavia est désormais disponible sur les trois plateformes : l’<strong>APK pour Android</strong>, l’<strong>.IPA pour iOS</strong> et les <strong>installateurs PC</strong> (Windows, macOS et Linux), directement depuis GitHub.",
     "badge_over": "Disponible sur",
     "badge_android_aria": "Disponible sur Android — télécharger Plavia pour Android depuis GitHub",
     "badge_ios_aria": "Disponible sur iOS — télécharger Plavia pour iOS (.IPA) depuis GitHub",
+    "badge_pc_aria": "Disponible sur PC — télécharger Plavia pour Windows, macOS et Linux depuis GitHub",
     "shot_android_alt": "Plavia sur Android : accueil avec votre mix du jour, sortie locale et sortie mondiale",
     "shot_iphone_alt": "Plavia sur iPhone : accueil avec votre mix du jour et sortie locale",
     "download_title": "Télécharger Plavia",
@@ -996,16 +1030,20 @@
     "update_toggle_aria": "Voir l’avis selon la plateforme",
     "update_android_aria": "Avis sur Android",
     "update_ios_aria": "Avis sur iOS",
+    "update_pc_aria": "Avis sur PC",
     "update_copy_android_html": "Sur <b>Android</b>, Plavia vérifie la release principale de GitHub et vous prévient dans l’app. En acceptant, il télécharge le nouvel APK et vérifie son <b>SHA-256 et sa taille</b> avant de l’installer.",
     "update_copy_ios_html": "Sur <b>iOS</b>, l’avis sera le même, mais comme l’.IPA ne peut pas s’installer seul, le bouton vous mènera à la <b>release iOS sur GitHub</b> pour télécharger la mise à jour et l’installer avec votre méthode de sideload.",
+    "update_copy_pc_html": "Sur <b>PC</b>, Plavia vous prévient dans l’app lorsqu’une nouvelle version sort. En acceptant, vous téléchargez le <b>nouvel installateur</b> pour votre système et l’installez par-dessus, sans perdre votre bibliothèque.",
     "alert_android_aria": "Exemple de l’avis sur Android : Mise à jour disponible, avec les boutons Télécharger et installer et Pas maintenant",
-    "alert_ios_aria": "Exemple de l’avis sur iOS : Mise à jour disponible sur GitHub, avec les boutons Aller sur GitHub et Pas maintenant",
+    "alert_ios_aria": "Exemple de l’avis sur iOS : Mise à jour disponible, avec les boutons Télécharger et installer et Pas maintenant",
+    "alert_pc_aria": "Exemple de l’avis sur PC : Mise à jour disponible, avec les boutons Télécharger et installer et Pas maintenant",
     "alert_title": "Mise à jour disponible",
     "alert_android_p": "La mise à jour de Plavia est déjà sur GitHub. Elle est téléchargée et vérifiée avant l’installation.",
     "alert_ios_p": "Une mise à jour de Plavia est disponible. Téléchargez l’.IPA depuis GitHub pour l’installer.",
+    "alert_pc_p": "Une mise à jour de Plavia est disponible pour votre ordinateur. Téléchargez le nouvel installateur et installez-le.",
     "alert_later": "Pas maintenant",
     "alert_download_install": "Télécharger et installer",
-    "alert_go_github": "Aller sur GitHub",
+    "alert_go_github": "Télécharger et installer",
     "donate_intro_html": "<strong style=\"color:var(--text)\">Plavia est gratuit et le restera toujours.</strong> S’il a gagné sa place dans votre rotation, vous pouvez le soutenir ici :",
     "donate_desc": "Soutenez le développement de Plavia directement via GitHub.",
     "footer_fork_html": "Fork de <b>BitChord</b>, par Kushagra Singh",
@@ -1056,6 +1094,11 @@
       btn: document.getElementById('tab-ios'),
       copy: document.getElementById('copy-ios'),
       alert: document.getElementById('alert-ios')
+    },
+    pc: {
+      btn: document.getElementById('tab-pc'),
+      copy: document.getElementById('copy-pc'),
+      alert: document.getElementById('alert-pc')
     }
   };
   function selectPlatform(name) {
@@ -1068,6 +1111,7 @@
   }
   tabs.android.btn.addEventListener('click', function () { selectPlatform('android'); });
   tabs.ios.btn.addEventListener('click', function () { selectPlatform('ios'); });
+  tabs.pc.btn.addEventListener('click', function () { selectPlatform('pc'); });
 
   // Direct download: fetch the latest release and open the universal APK.
   document.querySelectorAll('[data-dl-apk]').forEach(function (btn) {
