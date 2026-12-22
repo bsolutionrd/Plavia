@@ -331,6 +331,18 @@ struct ContentView: View {
                 showAudioOutputSheet = false
                 activeDetail = nil
                 showSettings = true
+            } else if trimmed == "connect" || trimmed == "conectar" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                UserDefaults.standard.set(true, forKey: "debugOpenConnect")
+                showSettings = true
+            } else if trimmed == "listentogether" || trimmed == "escuchar" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                UserDefaults.standard.set(true, forKey: "debugOpenListenTogether")
+                showSettings = true
             } else if trimmed == "support" || trimmed == "soporte" {
                 showPlayer.wrappedValue = false
                 showAudioOutputSheet = false
@@ -2453,6 +2465,8 @@ struct SettingsView: View {
     @State private var showSupport = false
     @State private var showAppearance = false
     @State private var showCustomizeHome = false
+    @State private var showConnect = false
+    @State private var showListenTogether = false
     @State private var supportMailPending = false
     @State private var supportMailLeft = false
     @State private var showSupportMailOpened = false
@@ -2489,6 +2503,19 @@ struct SettingsView: View {
                             Text("Comparte un código para escuchar la misma música al mismo tiempo")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
+                        }
+                    }
+                    NavigationLink {
+                        ConnectSettingsView()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Conectar al PC")
+                            Text(LanConnect.shared.enabled
+                                  ? LanConnect.shared.statusLine
+                                  : "Teléfono ↔ PC en la misma red (LAN)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .lineLimit(2)
                         }
                     }
                     NavigationLink {
@@ -2664,6 +2691,14 @@ struct SettingsView: View {
                     UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
                     showCustomizeHome = true
                 }
+                if UserDefaults.standard.bool(forKey: "debugOpenConnect") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenConnect")
+                    showConnect = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenListenTogether") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenListenTogether")
+                    showListenTogether = true
+                }
             }
             .onReceive(Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()) { _ in
                 if UserDefaults.standard.bool(forKey: "debugOpenSupport") {
@@ -2677,6 +2712,14 @@ struct SettingsView: View {
                 if UserDefaults.standard.bool(forKey: "debugOpenCustomizeHome") {
                     UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
                     showCustomizeHome = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenConnect") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenConnect")
+                    showConnect = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenListenTogether") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenListenTogether")
+                    showListenTogether = true
                 }
             }
             }
@@ -2719,24 +2762,154 @@ struct SettingsView: View {
         .sheet(isPresented: $showCustomizeHome) {
             CustomizeHomeSheet()
         }
+        .sheet(isPresented: $showConnect) {
+            NavigationStack { ConnectSettingsView() }
+        }
+        .sheet(isPresented: $showListenTogether) {
+            NavigationStack { ListenTogetherLimitView() }
+        }
     }
 }
 
 struct ListenTogetherLimitView: View {
+    @ObservedObject private var store = ListenTogetherStore.shared
+    @State private var savedFlash = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Escuchar juntos")
-                .font(.title2.bold())
-            Text("Comparte un código para escuchar la misma música al mismo tiempo.")
-            Text("Android puede hospedar esa sala. En iOS la sala no está conectada: el reproductor no sincroniza la canción con otros teléfonos. El servidor por defecto sigue vacío, igual que en Android.")
-                .foregroundColor(.secondary)
-            Spacer()
+        Form {
+            Section {
+                Text("Comparte un código para escuchar la misma música al mismo tiempo. En iOS la sincronía de sala aún no replica el reproductor; el servidor lo eliges tú.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+            Section {
+                TextField("https://tu-servidor.ejemplo", text: $store.draftServerURL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                if let msg = store.validationMessage {
+                    Text(msg).font(.caption).foregroundColor(.red)
+                }
+                if let active = store.effectiveServerBase {
+                    Text("Activo: \(active)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text("Sin servidor (vacío). No se usa ningún host de terceros.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            } header: {
+                Text("Servidor personalizado")
+            } footer: {
+                Text("Solo el origen (https://host). Sin ruta, query ni fragmento. Nunca se hardcodea un servidor de BitChord.")
+            }
+            Section {
+                Button("Guardar servidor") {
+                    savedFlash = store.saveDraft()
+                }
+                if !(store.customServerURL.isEmpty) {
+                    Button("Quitar servidor", role: .destructive) {
+                        store.clearServer()
+                    }
+                }
+            }
+            if savedFlash {
+                Section {
+                    Text("Servidor guardado.").font(.caption).foregroundColor(.secondary)
+                }
+            }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .plaviaBackground()
         .navigationTitle("Escuchar juntos")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct ConnectSettingsView: View {
+    @ObservedObject private var connect = LanConnect.shared
+    @State private var editingName = false
+    @State private var nameDraft = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Visible en la red", isOn: Binding(
+                    get: { connect.enabled },
+                    set: { connect.setEnabled($0) }
+                ))
+                Text(connect.statusLine)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } header: {
+                Text("Connect teléfono ↔ PC")
+            } footer: {
+                Text("WebSocket LAN puerto \(ConnectProtocol.defaultPort)\(ConnectProtocol.path). mDNS \(ConnectProtocol.serviceType) (Plavia). Sin servidores externos.")
+            }
+            Section("Este teléfono") {
+                if editingName {
+                    TextField("Nombre", text: $nameDraft)
+                    Button("Listo") {
+                        connect.setDeviceName(nameDraft)
+                        editingName = false
+                    }
+                } else {
+                    Button {
+                        nameDraft = connect.deviceName
+                        editingName = true
+                    } label: {
+                        HStack {
+                            Text("Nombre")
+                            Spacer()
+                            Text(connect.deviceName).foregroundColor(.secondary)
+                        }
+                    }
+                }
+            }
+            if !connect.peers.isEmpty {
+                Section("Conectados ahora") {
+                    ForEach(connect.peers) { peer in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(peer.name)
+                            Text("\(peer.platform) · \(peer.form)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+            }
+            if !connect.paired.isEmpty {
+                Section("Emparejados") {
+                    ForEach(connect.paired) { device in
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(device.name)
+                                Text(device.platform).font(.caption).foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Button("Olvidar", role: .destructive) {
+                                connect.forgetPaired(device.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Conectar al PC")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            "Emparejar PC",
+            isPresented: Binding(
+                get: { connect.pairing != nil },
+                set: { if !$0 { connect.declinePairing() } }
+            )
+        ) {
+            Button("Aceptar") { connect.acceptPairing() }
+            Button("Rechazar", role: .cancel) { connect.declinePairing() }
+        } message: {
+            if let p = connect.pairing {
+                Text("\(p.name) quiere emparejarse. Código \(p.code) — debe coincidir en ambos lados.")
+            }
+        }
     }
 }
 

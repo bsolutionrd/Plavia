@@ -17,7 +17,10 @@ targets:
       path: Plavia/Info.plist
       properties:
         CFBundleShortVersionString: "1.40"
-        CFBundleVersion: "72"
+        CFBundleVersion: "73"
+        NSLocalNetworkUsageDescription: Plavia Connect usa la red local para emparejar este iPhone con la app de escritorio en la misma Wi‑Fi.
+        NSBonjourServices:
+          - _plavia._tcp
         CFBundleDisplayName: Plavia
         CFBundleLocalizations:
           - es
@@ -49,7 +52,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.music.plavia
         MARKETING_VERSION: "1.40"
-        CURRENT_PROJECT_VERSION: "72"
+        CURRENT_PROJECT_VERSION: "73"
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: "NO"
         SWIFT_VERSION: "5.0"

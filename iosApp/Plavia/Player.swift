@@ -355,6 +355,7 @@ final class PlayerManager: ObservableObject {
                 let url: URL
                 var claimed: StreamClaimedFormat?
                 var sourceName: String?
+                var mediaClient: PlayerClient?
                 var origin: StreamOrigin = .youtube
                 if song.isDownloaded, let path = song.localPath, attempt == .normal {
                     origin = .download
@@ -409,11 +410,20 @@ final class PlayerManager: ObservableObject {
                 } else {
                     origin = .youtube
                     let quality = AudioQuality(rawValue: UserDefaults.standard.string(forKey: "audioQuality") ?? "Alta") ?? .high
-                    let json = try await InnerTube.shared.playerJSON(for: song.videoId)
-                    self.applyPlaybackDetails(json, videoId: song.videoId)
-                    url = try await InnerTube.shared.streamURL(inResponse: json, quality: quality)
-                    claimed = StreamClaimedFormat(codec: "AAC", mimeType: "audio/mp4")
-                    sourceName = "YouTube Music"
+                    // Motor 1.11.1: cadena de clientes + headers de media.
+                    let resolved = try await InnerTube.shared.resolvePlaybackStream(
+                        videoId: song.videoId,
+                        quality: quality
+                    )
+                    self.applyPlaybackDetails(resolved.json, videoId: song.videoId)
+                    url = resolved.url
+                    mediaClient = resolved.client
+                    let mime = (resolved.mimeHint ?? "audio/mp4").lowercased()
+                    claimed = StreamClaimedFormat(
+                        codec: mime.contains("flac") ? "FLAC" : "AAC",
+                        mimeType: resolved.mimeHint ?? "audio/mp4"
+                    )
+                    sourceName = "YouTube Music · \(resolved.client.clientName)"
                 }
                 // Tap rápido en otra canción mientras resolvía: esta carga
                 // ya no es la vigente y no debe pisar la nueva.
@@ -436,7 +446,21 @@ final class PlayerManager: ObservableObject {
                         self.isUpgradingQuality = false
                     }
                 }
-                let item = AVPlayerItem(url: url)
+                // googlevideo exige User-Agent/Origin del cliente que mintió la URL
+                // (Android PlayerClient.mediaHeaders). Sin headers → 403 / silencio.
+                let item: AVPlayerItem
+                if let mediaClient {
+                    let asset = AVURLAsset(url: url, options: mediaClient.assetOptions)
+                    item = AVPlayerItem(asset: asset)
+                    print("[PLAVIA-STREAM] AVPlayerItem headers client=\(mediaClient.clientName)")
+                } else if url.host?.contains("googlevideo") == true {
+                    let inferred = PlayerClient.forStreamURL(url)
+                    let asset = AVURLAsset(url: url, options: inferred.assetOptions)
+                    item = AVPlayerItem(asset: asset)
+                    print("[PLAVIA-STREAM] AVPlayerItem inferred client=\(inferred.clientName)")
+                } else {
+                    item = AVPlayerItem(url: url)
+                }
                 self.observeItem(item, generation: generation, attempt: attempt, origin: origin)
                 self.player.replaceCurrentItem(with: item)
                 // isLoading se apaga al llegar a readyToPlay (observeItem):
@@ -449,7 +473,7 @@ final class PlayerManager: ObservableObject {
                 self.updateNowPlaying()
             } catch {
                 guard !Task.isCancelled, generation == self.loadGeneration else { return }
-                print("No se pudo cargar la cancion: \(error)")
+                print("[PLAVIA-STREAM] No se pudo cargar \(song.videoId): \(error)")
                 self.handleLoadFailure(generation: generation, attempt: attempt)
             }
         }
@@ -556,6 +580,9 @@ final class PlayerManager: ObservableObject {
             case .failed:
                 Task { @MainActor [weak self] in
                     guard let self, self.player.currentItem === item else { return }
+                    let err = item.error as NSError?
+                    let log = item.errorLog()?.events.last
+                    print("[PLAVIA-STREAM] AVPlayerItem.failed code=\(err?.code ?? -1) domain=\(err?.domain ?? "?") desc=\(err?.localizedDescription ?? "?") status=\(log?.errorStatusCode ?? 0) comment=\(log?.errorComment ?? "") uri=\(log?.uri ?? "")")
                     self.handleItemFailure(generation: generation, attempt: attempt, origin: origin)
                 }
             default:

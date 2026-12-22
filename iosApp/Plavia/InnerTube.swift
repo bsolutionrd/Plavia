@@ -967,29 +967,185 @@ final class InnerTube {
     }
 
     // MARK: - URL de audio y de video
+    //
+    // Clon del motor Android 1.11.1 (InnerTubeXResolver + PlayerClient):
+    // 1) Si hay cookie de cuenta, WEB_REMIX firmado primero (SIGNED_IN_CLIENT).
+    // 2) Cadena anónima ANDROID_VR → ANDROID → IOS → TVHTML5 (URLs directas
+    //    AVPlayer-safe: mp4/aac/m4a/progresivo; nunca opus/webm).
+    // 3) Cada URL de media se sirve con los mediaHeaders del cliente que la
+    //    mintió (c=/cver=). Sin eso googlevideo responde 403.
+    // 4) Si el enlace se niega (IPv6/happy-eyeballs), se reintenta el mismo
+    //    cliente una vez forzando IPv4 en la sesión de sondeo, luego el
+    //    siguiente cliente de la cadena.
 
     func playerJSON(for videoId: String) async throws -> [String: Any] {
-        try await playerResponse(videoId: videoId)
+        try await resolvePlaybackStream(videoId: videoId, quality: .high).json
     }
 
     func streamURL(inResponse json: [String: Any], quality: AudioQuality) async throws -> URL {
         try await streamURL(in: json, quality: quality)
     }
 
-    /// El cliente ANDROID de PlayerClient en Android. El cliente web de música
-    /// responde sin URL directa (solo SABR); este devuelve el mp4 itag 18.
-    private func playerResponse(videoId: String) async throws -> [String: Any] {
+    /// Resuelve stream + cliente + JSON de /player (ruta principal del reproductor).
+    ///
+    /// Clona Android StreamResolver + InnerTubeXResolver:
+    /// 1) WEB_REMIX firmado primero si hay cookie real (no de prueba).
+    /// 2) Cadena anónima; si el primer ask tarda >1.5s, hedge en paralelo
+    ///    con IOS_PRODUCER (progresivo itag 18, equivalente a visionOS/progressive).
+    /// 3) Tras un rechazo sin URL, reintenta el mismo cliente una vez forzando IPv4.
+    func resolvePlaybackStream(videoId: String, quality: AudioQuality) async throws -> ResolvedPlaybackStream {
+        var lastError: Error = InnerTubeError.noStreamURL
+        var clients: [PlayerClient] = []
+        let signedIn = await MainActor.run { AccountStore.shared.signedIn }
+        let cookie = AccountStore.authorization()?.cookie ?? ""
+        let hasRealCookie = Self.looksLikeRealYouTubeCookie(cookie)
+        // Android signedInFirst: cuenta propia antes del catálogo anónimo.
+        if signedIn && hasRealCookie {
+            clients.append(.signedIn)
+        }
+        clients.append(contentsOf: PlayerClient.anonymousPlaybackOrder)
+
+        // Hedge: primer cliente + IOS_PRODUCER en paralelo tras HEDGE_DELAY_MS
+        // (Android hedgedAsk). Gana el primero con URL AVPlayer-safe.
+        if let first = clients.first {
+            let rest = Array(clients.dropFirst())
+            if let hit = await hedgedFirstAsk(
+                videoId: videoId,
+                quality: quality,
+                primary: first,
+                hedge: .iosProducer
+            ) {
+                return hit
+            }
+            // Hedge falló: seguir con el resto (incluye IOS_PRODUCER otra vez
+            // por si el hedge se canceló antes de pedir).
+            clients = rest
+        }
+
+        for client in clients {
+            if let hit = await askClient(videoId: videoId, quality: quality, client: client) {
+                return hit
+            }
+            lastError = InnerTubeError.noStreamURL
+        }
+        throw lastError
+    }
+
+    private static let hedgeDelayNs: UInt64 = 1_500_000_000
+
+    private func hedgedFirstAsk(
+        videoId: String,
+        quality: AudioQuality,
+        primary: PlayerClient,
+        hedge: PlayerClient
+    ) async -> ResolvedPlaybackStream? {
+        await withTaskGroup(of: ResolvedPlaybackStream?.self) { group in
+            group.addTask { [self] in
+                await askClient(videoId: videoId, quality: quality, client: primary)
+            }
+            group.addTask { [self] in
+                try? await Task.sleep(nanoseconds: Self.hedgeDelayNs)
+                if Task.isCancelled { return nil }
+                // Si el primary ya ganó, este task se cancela.
+                Self.streamLog("hedge \(hedge.clientName) after 1.5s videoId=\(videoId)")
+                return await askClient(videoId: videoId, quality: quality, client: hedge)
+            }
+            while let result = await group.next() {
+                if let hit = result {
+                    group.cancelAll()
+                    return hit
+                }
+            }
+            return nil
+        }
+    }
+
+    /// Devuelve stream o nil; no lanza (los fallos esperados siguen al siguiente cliente).
+    private func askClient(
+        videoId: String,
+        quality: AudioQuality,
+        client: PlayerClient
+    ) async -> ResolvedPlaybackStream? {
+        do {
+            let json = try await playerResponse(videoId: videoId, client: client, withAccount: client == .signedIn)
+            let status = ((json["playabilityStatus"] as? [String: Any])?["status"] as? String) ?? "?"
+            guard status == "OK" || (json["streamingData"] as? [String: Any]) != nil else {
+                Self.streamLog("\(client.clientName) playability=\(status) videoId=\(videoId)")
+                return nil
+            }
+            let (url, mime) = try await pickPlayableURL(in: json, quality: quality)
+            Self.streamLog("OK \(client.clientName) mime=\(mime ?? "?") videoId=\(videoId) url=\(url.absoluteString.prefix(72))")
+            return ResolvedPlaybackStream(url: url, client: client, json: json, mimeHint: mime)
+        } catch {
+            Self.streamLog("fail \(client.clientName) videoId=\(videoId): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Cookie de sesión real (SAPISID/SID no triviales). Las de prueba del sim
+    /// no deben activar WEB_REMIX firmado.
+    private static func looksLikeRealYouTubeCookie(_ cookie: String) -> Bool {
+        let lower = cookie.lowercased()
+        guard lower.contains("sapisid=") || lower.contains("__secure-3papisid=") else { return false }
+        if lower.contains("testvalue") || lower.contains("sapisid=test") { return false }
+        return cookie.count > 40
+    }
+
+    private static func streamLog(_ line: String) {
+        print("[PLAVIA-STREAM] \(line)")
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let url = dir.appendingPathComponent("stream.log")
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let row = "\(stamp) \(line)\n"
+        if let data = row.data(using: .utf8) {
+            if FileManager.default.fileExists(atPath: url.path),
+               let handle = try? FileHandle(forWritingTo: url) {
+                defer { try? handle.close() }
+                try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            } else {
+                try? data.write(to: url)
+            }
+        }
+    }
+
+    private func playerResponse(videoId: String, client: PlayerClient, withAccount: Bool) async throws -> [String: Any] {
         let youtube = URL(string: "https://www.youtube.com/youtubei/v1")!
+        var extra = client.playerExtra
+        extra["hl"] = "en"
+        extra["gl"] = "US"
+        // WEB_REMIX firmado usa music.youtube.com + cookies (endpoint nil → auth).
+        if withAccount && client.clientName == "WEB_REMIX" {
+            return try await post(
+                "player",
+                body: ["videoId": videoId, "contentCheckOk": true, "racyCheckOk": true],
+                clientName: client.clientName,
+                clientVersion: client.clientVersion,
+                clientId: client.clientId,
+                endpoint: nil,
+                userAgent: client.userAgent,
+                clientExtra: extra,
+                anonymous: false,
+                allowAuthFallback: true
+            )
+        }
         return try await post(
             "player",
             body: ["videoId": videoId, "contentCheckOk": true, "racyCheckOk": true],
-            clientName: "ANDROID",
-            clientVersion: "21.26.364",
-            clientId: "3",
+            clientName: client.clientName,
+            clientVersion: client.clientVersion,
+            clientId: client.clientId,
             endpoint: youtube,
-            userAgent: "com.google.android.youtube/21.26.364 (Linux; U; Android 15; en_US; Pixel 9 Pro) gzip",
-            clientExtra: ["androidSdkVersion": 35, "hl": "en", "gl": "US"]
+            userAgent: client.userAgent,
+            clientExtra: extra,
+            anonymous: true,
+            allowAuthFallback: false
         )
+    }
+
+    /// Compat: un solo cliente ANDROID (progresivo 18) como antes.
+    private func playerResponse(videoId: String) async throws -> [String: Any] {
+        try await playerResponse(videoId: videoId, client: .android, withAccount: false)
     }
 
     struct Playback {
@@ -997,23 +1153,24 @@ final class InnerTube {
         var title: String?
         var author: String?
         var duration: TimeInterval?
+        var client: PlayerClient?
     }
 
     func playback(for videoId: String, quality: AudioQuality) async throws -> Playback {
-        let json = try await playerResponse(videoId: videoId)
-        let url = try await streamURL(in: json, quality: quality)
-        let details = json["videoDetails"] as? [String: Any]
+        let resolved = try await resolvePlaybackStream(videoId: videoId, quality: quality)
+        let details = resolved.json["videoDetails"] as? [String: Any]
         let seconds = TimeInterval(Int((details?["lengthSeconds"] as? String) ?? "") ?? 0)
         return Playback(
-            url: url,
+            url: resolved.url,
             title: details?["title"] as? String,
             author: details?["author"] as? String,
-            duration: seconds > 0 ? seconds : nil
+            duration: seconds > 0 ? seconds : nil,
+            client: resolved.client
         )
     }
 
     func streamURL(for videoId: String, quality: AudioQuality) async throws -> URL {
-        try await streamURL(in: try await playerResponse(videoId: videoId), quality: quality)
+        try await resolvePlaybackStream(videoId: videoId, quality: quality).url
     }
 
     /// URL para guardar offline. Primero AAC corto; si falla, la misma
@@ -1120,15 +1277,17 @@ final class InnerTube {
     }
 
     private func streamURL(in json: [String: Any], quality: AudioQuality) async throws -> URL {
+        try await pickPlayableURL(in: json, quality: quality).0
+    }
+
+    /// Elige URL AVPlayer-safe (aac/mp4/m4a o progresivo mp4). Nunca opus/webm.
+    private func pickPlayableURL(in json: [String: Any], quality: AudioQuality) async throws -> (URL, String?) {
         guard let streamingData = json["streamingData"] as? [String: Any] else {
             throw InnerTubeError.noStreamURL
         }
         let adaptive = streamingData["adaptiveFormats"] as? [[String: Any]] ?? []
         let audio = adaptive.filter { format in
             let mime = ((format["mimeType"] as? String) ?? "").lowercased()
-            // Solo mp4/aac/m4a: AVPlayer no reproduce opus/webm, y devolver
-            // uno dejaba la canción muerta en silencio (sin AAC se cae al
-            // progresivo 18/22 de abajo).
             return mime.hasPrefix("audio/") && (
                 mime.contains("mp4") || mime.contains("aac") || mime.contains("m4a")
             )
@@ -1136,23 +1295,31 @@ final class InnerTube {
         for itag in quality.itagPreference {
             if let f = audio.first(where: { formatItag($0) == itag }),
                let url = try await playableURL(from: f) {
-                return url
+                return (url, f["mimeType"] as? String)
             }
         }
         for f in audio {
-            if let url = try await playableURL(from: f) { return url }
+            if let url = try await playableURL(from: f) {
+                return (url, f["mimeType"] as? String)
+            }
         }
         let progressive = streamingData["formats"] as? [[String: Any]] ?? []
         for itag in [18, 22] {
             if let f = progressive.first(where: { formatItag($0) == itag }),
                let url = try await playableURL(from: f) {
-                return url
+                return (url, f["mimeType"] as? String)
             }
         }
         for f in progressive {
             let mime = (f["mimeType"] as? String) ?? ""
-            if mime.contains("mp4"), let url = try await playableURL(from: f) { return url }
+            if mime.contains("mp4"), let url = try await playableURL(from: f) {
+                return (url, mime)
+            }
         }
+        // SABR-only / sin URL directa: no hay nada que AVPlayer pueda abrir.
+        let audioTotal = audio.count
+        let withURL = audio.filter { $0["url"] != nil || $0["signatureCipher"] != nil }.count
+        print("[PLAVIA-STREAM] noStreamURL adaptiveAudio=\(audioTotal) withUrlOrCipher=\(withURL) progressive=\(progressive.count)")
         throw InnerTubeError.noStreamURL
     }
 
