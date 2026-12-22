@@ -86,23 +86,42 @@ struct LyricsView: View {
                 .foregroundColor(.white.opacity(0.35))
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if line.isWordSynced, current {
-            LyricFlow(spacing: 6, lineSpacing: 2) {
-                ForEach(Array(line.words.enumerated()), id: \.offset) { _, word in
-                    WordWipe(word: word, positionMs: positionMs)
+            VStack(alignment: .leading, spacing: 4) {
+                LyricFlow(spacing: 6, lineSpacing: 2) {
+                    ForEach(Array(line.words.enumerated()), id: \.offset) { _, word in
+                        WordWipe(word: word, positionMs: positionMs)
+                    }
                 }
+                backgroundVocalsLabel(line)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if line.isWordSynced, index < currentIndex {
-            Text(line.text)
-                .font(.title3.weight(.semibold))
-                .foregroundColor(.white.opacity(0.82))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(line.text)
+                    .font(.title3.weight(.semibold))
+                    .foregroundColor(.white.opacity(0.82))
+                backgroundVocalsLabel(line)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Text(line.text)
-                .font(current ? .title3.weight(.bold) : .body)
-                .foregroundColor(current ? .white : .white.opacity(index < currentIndex ? 0.62 : 0.38))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(line.text)
+                    .font(current ? .title3.weight(.bold) : .body)
+                    .foregroundColor(current ? .white : .white.opacity(index < currentIndex ? 0.62 : 0.38))
+                    .multilineTextAlignment(.leading)
+                backgroundVocalsLabel(line)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private func backgroundVocalsLabel(_ line: LyricLine) -> some View {
+        if !line.backgroundVocals.isEmpty {
+            Text(line.backgroundVocals.joined(separator: " · "))
+                .font(.caption)
+                .foregroundColor(.white.opacity(0.32))
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

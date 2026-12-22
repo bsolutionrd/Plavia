@@ -1131,7 +1131,9 @@ struct HomeView: View {
         if let premieres = artistPremieresShelf, !premieres.items.isEmpty {
             add("artist_premieres", premieres.title)
         }
-        if !moodSections.isEmpty { add("moods", "Estados de ánimo y géneros") }
+        if !moodSections.isEmpty, !UserDefaults.standard.bool(forKey: "hideHomeChips") {
+            add("moods", "Estados de ánimo y géneros")
+        }
         for shelf in shelves where !shelf.items.isEmpty {
             add(HomeLayoutEngine.keyForShelf(shelf.title), shelf.title)
         }
@@ -2957,6 +2959,10 @@ struct PlaybackSettingsView: View {
     @AppStorage("audioQuality") private var qualityWifi: AudioQuality = .high
     @AppStorage("audioQualityCellular") private var qualityCellular: AudioQuality = .medium
     @AppStorage("countListening") private var countListening = true
+    @AppStorage("preferMusicOnly") private var preferMusicOnly = true
+    @AppStorage("autoPlayOnBluetooth") private var autoPlayOnBluetooth = false
+    @AppStorage("keepScreenOn") private var keepScreenOn = false
+    @AppStorage("showListenTogetherButton") private var showListenTogetherButton = true
     @State private var showAudioOutput = false
 
     var body: some View {
@@ -2974,6 +2980,12 @@ struct PlaybackSettingsView: View {
                 Text("La calidad Alta reproduce streams Opus a 160–256 kbps. Media usa AAC a 128 kbps.")
                     .font(.caption)
                     .foregroundColor(.secondary)
+            }
+            Section {
+                Toggle("Preferir solo música (no el videoclip)", isOn: $preferMusicOnly)
+                Toggle("Reanudar al conectar Bluetooth", isOn: $autoPlayOnBluetooth)
+                Toggle("Mantener pantalla encendida en el reproductor", isOn: $keepScreenOn)
+                Toggle("Mostrar Escuchar juntos en el reproductor", isOn: $showListenTogetherButton)
             }
             Section {
                 Toggle("Contar mis escuchas en vivo", isOn: $countListening)
@@ -2995,12 +3007,16 @@ struct PlaybackSettingsView: View {
 struct ContentSettingsView: View {
     @AppStorage("showVideoButton") private var showVideoButton = true
     @AppStorage("showLyrics") private var showLyrics = true
+    @AppStorage("disableArtistVideo") private var disableArtistVideo = false
+    @AppStorage("hideHomeChips") private var hideHomeChips = false
 
     var body: some View {
         Form {
             Section {
                 Toggle("Mostrar botón de video en el reproductor", isOn: $showVideoButton)
                 Toggle("Mostrar pestaña de letras en el reproductor", isOn: $showLyrics)
+                Toggle("Desactivar video de artista en bucle", isOn: $disableArtistVideo)
+                Toggle("Ocultar chips de categorías en Inicio", isOn: $hideHomeChips)
                 Text("Los videos se obtienen de YouTube Music y las letras sincronizadas de ANDROID_MUSIC y LRCLIB.")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -3018,8 +3034,11 @@ struct AppearanceSettingsView: View {
     @AppStorage("selectedAppIcon") private var selectedAppIcon = "Predeterminado"
     @AppStorage("show_speed_dial") private var showSpeedDial = false
     @AppStorage("liquid_glass") private var liquidGlass = true
+    @AppStorage("liquid_glass_frost") private var liquidGlassFrost = false
     @AppStorage("player_theme") private var playerTheme = PlayerTheme.simple.rawValue
     @AppStorage("haptics_enabled") private var hapticsEnabled = true
+    @AppStorage("hidePlayerHandle") private var hidePlayerHandle = false
+    @AppStorage("coverArt43") private var coverArt43 = false
     @State private var showCustomizeHome = false
 
     var body: some View {
@@ -3146,6 +3165,17 @@ struct AppearanceSettingsView: View {
                 Text(L10n.text("liquid_glass_subtitle"))
                     .font(.caption)
                     .foregroundColor(.secondary)
+                if liquidGlass {
+                    Toggle("Mejor rendimiento del cristal (frost)", isOn: $liquidGlassFrost)
+                    Text("Usa un frosted material más barato en vez del efecto lente.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            Section("Reproductor") {
+                Toggle("Ocultar asa del reproductor", isOn: $hidePlayerHandle)
+                Toggle("Portada 4:3 a pantalla completa", isOn: $coverArt43)
             }
 
             Section {

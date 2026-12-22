@@ -155,10 +155,12 @@ struct LyricWord: Hashable {
 /// Una línea de letra. `startMs == 0` en letras sin tiempo.
 /// `words` solo lo rellenan BetterLyrics, LyricsPlus y el LRC mejorado.
 struct LyricLine: Identifiable, Hashable {
-    var id: String { "\(startMs)|\(text)" }
+    var id: String { "\(startMs)|\(text)|\(backgroundVocals.joined(separator: "|"))" }
     let startMs: Int
     let text: String
     var words: [LyricWord] = []
+    /// Cuerpos de filas `[bg:…]` colgadas de esta línea (Android BackgroundVocals).
+    var backgroundVocals: [String] = []
 
     var isTimed: Bool { startMs > 0 || words.contains { $0.startMs > 0 } }
     var isWordSynced: Bool { !words.isEmpty }

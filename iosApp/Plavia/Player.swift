@@ -157,6 +157,30 @@ final class PlayerManager: ObservableObject {
             }
         }
         setupRemoteCommands()
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                .flatMap { AVAudioSession.RouteChangeReason(rawValue: $0) }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                guard reason == .newDeviceAvailable else { return }
+                guard UserDefaults.standard.bool(forKey: "autoPlayOnBluetooth") else { return }
+                guard self.currentSong != nil else { return }
+                let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+                let bluetooth = outputs.contains {
+                    $0.portType == .bluetoothA2DP
+                        || $0.portType == .bluetoothHFP
+                        || $0.portType == .bluetoothLE
+                }
+                guard bluetooth else { return }
+                self.wantsPlayback = true
+                self.activateAudioSession()
+                self.player.play()
+            }
+        }
     }
 
     /// Reactiva la sesión de audio (categoría + activa) antes de sonar.

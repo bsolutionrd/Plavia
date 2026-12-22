@@ -123,9 +123,21 @@ struct PlayerView: View {
     @State private var forceUpgradingBadge = false
     /// Simple conserva el desenfoque actual. Default y Legacy son los otros temas.
     @AppStorage("player_theme") private var playerThemeRaw = PlayerTheme.simple.rawValue
+    @AppStorage("hidePlayerHandle") private var hidePlayerHandle = false
+    @AppStorage("coverArt43") private var coverArt43 = false
+    @AppStorage("keepScreenOn") private var keepScreenOn = false
+    @AppStorage("showListenTogetherButton") private var showListenTogetherButton = true
+    @AppStorage("preferMusicOnly") private var preferMusicOnly = true
+    @AppStorage("showVideoButton") private var showVideoButton = true
+
+    @State private var showListenTogether = false
 
     private var playerTheme: PlayerTheme {
         PlayerTheme(rawValue: playerThemeRaw) ?? .simple
+    }
+
+    private var videoButtonVisible: Bool {
+        showVideoButton && !preferMusicOnly
     }
 
     private let gutter: CGFloat = 30
@@ -144,7 +156,10 @@ struct PlayerView: View {
             // Deck fijo ≈ créditos+scrub+transport+vol+bottom (~320). La portada no empuja la fila inferior.
             let deckFloor: CGFloat = 320
             let maxBanner = max(160, geo.size.height - safeTop - headerH - deckFloor - max(safeBottom, 8))
-            let bannerH = min(max(artPlaceholderHeight, 180), maxBanner)
+            let squareBanner = min(max(artPlaceholderHeight, 180), maxBanner)
+            // Portada 4:3 a pantalla completa: altura = ancho × 3/4 (como Android coverArt43).
+            let fourThree = min(geo.size.width * 0.75, maxBanner)
+            let bannerH = coverArt43 ? max(fourThree, 160) : squareBanner
 
             ZStack(alignment: .top) {
                 // Fondo del tema. Simple = FullArtworkBlur, sin tocar ese desenfoque.
@@ -201,6 +216,13 @@ struct PlayerView: View {
                 UserDefaults.standard.set(false, forKey: "debugOpenLyrics")
                 tab = 1
             }
+            UIApplication.shared.isIdleTimerDisabled = keepScreenOn
+        }
+        .onChange(of: keepScreenOn) { on in
+            UIApplication.shared.isIdleTimerDisabled = on
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AVSystemController_SystemVolumeDidChangeNotification"))) { note in
             if let v = note.userInfo?["Volume"] as? Float {
@@ -213,7 +235,9 @@ struct PlayerView: View {
         .confirmationDialog("Más opciones", isPresented: $showMore, titleVisibility: .visible) {
             Button("Letra") { tab = 1 }
             Button("Cola") { tab = 2 }
-            Button("Video") { showVideo = true }
+            if videoButtonVisible {
+                Button("Video") { showVideo = true }
+            }
             Button("Radio") { if let song = player.currentSong { player.startRadio(from: song) } }
             if let song = player.currentSong {
                 Button(library.isDownloaded(song) ? "Descargada" : "Descargar") {
@@ -226,6 +250,9 @@ struct PlayerView: View {
         }
         .sheet(isPresented: $showVideo) {
             if let song = player.currentSong { VideoPlayerView(song: song) }
+        }
+        .sheet(isPresented: $showListenTogether) {
+            NavigationStack { ListenTogetherLimitView() }
         }
         .sheet(isPresented: $showAudioOutput) { AudioOutputSheet() }
         .sheet(isPresented: $showSleepTimer) { sleepTimerSheet }
@@ -317,9 +344,11 @@ struct PlayerView: View {
 
     private var headerChrome: some View {
         VStack(spacing: 8) {
-            Capsule()
-                .fill(Color.white.opacity(0.70))
-                .frame(width: 36, height: 5)
+            if !hidePlayerHandle {
+                Capsule()
+                    .fill(Color.white.opacity(0.70))
+                    .frame(width: 36, height: 5)
+            }
             Text("Playing from YouTube Music")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(Color.white.opacity(0.85))
@@ -334,6 +363,18 @@ struct PlayerView: View {
             }
             .buttonStyle(.plain)
             .padding(.leading, 8)
+        }
+        .overlay(alignment: .trailing) {
+            if showListenTogetherButton {
+                Button { showListenTogether = true } label: {
+                    Image(systemName: "person.2")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.9))
+                        .frame(width: 40, height: 40)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 8)
+            }
         }
     }
 

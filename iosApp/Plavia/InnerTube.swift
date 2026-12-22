@@ -945,11 +945,21 @@ final class InnerTube {
 
     /// Parsea líneas LRC: "[mm:ss.cc] texto".
     private func parseLRC(_ text: String) -> [LyricLine] {
+        // Clon Android BackgroundVocals / LrcLib: las filas `[bg:…]` no llevan
+        // sello de línea; cuelgan del lead anterior.
         var lines: [LyricLine] = []
         for raw in text.components(separatedBy: "\n") {
-            guard raw.hasPrefix("["), let close = raw.firstIndex(of: "]") else { continue }
-            let stamp = String(raw[raw.index(after: raw.startIndex)..<close])
-            let lyric = String(raw[raw.index(after: close)...]).trimmingCharacters(in: .whitespaces)
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            if trimmed.lowercased().hasPrefix("[bg:"), trimmed.hasSuffix("]") {
+                let inner = String(trimmed.dropFirst(4).dropLast()).trimmingCharacters(in: .whitespaces)
+                let body = EnhancedLrc.stripWordStamps(inner).trimmingCharacters(in: .whitespaces)
+                guard !body.isEmpty, !lines.isEmpty else { continue }
+                lines[lines.count - 1].backgroundVocals.append(body)
+                continue
+            }
+            guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]") else { continue }
+            let stamp = String(trimmed[trimmed.index(after: trimmed.startIndex)..<close])
+            let lyric = String(trimmed[trimmed.index(after: close)...]).trimmingCharacters(in: .whitespaces)
             guard !lyric.isEmpty else { continue }
             let parts = stamp.split(separator: ":")
             guard parts.count == 2, let m = Int(parts[0]) else { continue }

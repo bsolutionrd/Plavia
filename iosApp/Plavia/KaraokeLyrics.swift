@@ -5,37 +5,58 @@ import Foundation
 // LRCLIB a veces trae LRC mejorado `<mm:ss.xx>palabra`.
 
 enum EnhancedLrc {
+    /// Quita sellos `<mm:ss.xx>` de un cuerpo (p. ej. dentro de `[bg:…]`).
+    static func stripWordStamps(_ body: String) -> String {
+        let ns = body as NSString
+        let range = NSRange(location: 0, length: ns.length)
+        return wordPattern.stringByReplacingMatches(in: body, range: range, withTemplate: "$4")
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
     /// Vacío si el texto no tiene sellos de palabra.
     static func parse(_ lrc: String) -> [LyricLine] {
-        let rows: [(time: Int, body: String)] = lrc
-            .components(separatedBy: .newlines)
-            .compactMap { line in
-                let trimmed = line.trimmingCharacters(in: .whitespaces)
-                guard let match = firstMatch(linePattern, in: trimmed) else { return nil }
-                let time = stamp(match[1], match[2], match[3])
-                return (time, match[4])
+        // Primero cuelga `[bg:]` en el lead (Android BackgroundVocals.lrcRows).
+        var bgPending: [String] = []
+        var leadRows: [(time: Int, body: String, bgs: [String])] = []
+        for line in lrc.components(separatedBy: .newlines) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.lowercased().hasPrefix("[bg:"), trimmed.hasSuffix("]") {
+                let inner = String(trimmed.dropFirst(4).dropLast())
+                let body = stripWordStamps(inner)
+                if !body.isEmpty {
+                    if leadRows.isEmpty { bgPending.append(body) }
+                    else { leadRows[leadRows.count - 1].bgs.append(body) }
+                }
+                continue
             }
-            .sorted { $0.time < $1.time }
+            guard let match = firstMatch(linePattern, in: trimmed) else { continue }
+            let time = stamp(match[1], match[2], match[3])
+            var bgs = bgPending
+            bgPending = []
+            leadRows.append((time, match[4], bgs))
+        }
+        let rows = leadRows.sorted { $0.time < $1.time }
         guard rows.contains(where: { $0.body.contains("<") }) else { return [] }
-        let wordRows = rows.map { row -> (Int, [NSTextCheckingResult], String) in
+        let wordRows = rows.map { row -> (time: Int, matches: [NSTextCheckingResult], body: String, bgs: [String]) in
             let ns = row.body as NSString
             let matches = wordPattern.matches(in: row.body, range: NSRange(location: 0, length: ns.length))
-            return (row.time, matches, row.body)
+            return (row.time, matches, row.body, row.bgs)
         }
-        guard wordRows.contains(where: { !$0.1.isEmpty }) else { return [] }
+        guard wordRows.contains(where: { !$0.matches.isEmpty }) else { return [] }
 
         return wordRows.enumerated().compactMap { index, row in
-            let ns = row.2 as NSString
-            if row.1.isEmpty {
-                let plain = decode(row.2.trimmingCharacters(in: .whitespaces))
-                return plain.isEmpty ? nil : LyricLine(startMs: row.0, text: plain)
+            let ns = row.body as NSString
+            if row.matches.isEmpty {
+                let plain = decode(row.body.trimmingCharacters(in: .whitespaces))
+                return plain.isEmpty ? nil : LyricLine(startMs: row.time, text: plain, backgroundVocals: row.bgs)
             }
-            let lastStamp = stamp(ns, row.1[row.1.count - 1])
-            let lineEnd = index + 1 < wordRows.count ? wordRows[index + 1].0 : lastStamp + 800
+            let lastStamp = stamp(ns, row.matches[row.matches.count - 1])
+            let lineEnd = index + 1 < wordRows.count ? wordRows[index + 1].time : lastStamp + 800
             var runs: [(Int, Int, String)] = []
-            for (i, match) in row.1.enumerated() {
+            for (i, match) in row.matches.enumerated() {
                 let start = stamp(ns, match)
-                let end = i + 1 < row.1.count ? stamp(ns, row.1[i + 1]) : lineEnd
+                let end = i + 1 < row.matches.count ? stamp(ns, row.matches[i + 1]) : lineEnd
                 let raw = ns.substring(with: match.range(at: 4))
                 runs.append((start, max(end, start + 1), decode(raw)))
             }
@@ -43,9 +64,10 @@ enum EnhancedLrc {
             guard !words.isEmpty else { return nil }
             let text = words.map(\.text).joined(separator: " ")
             return LyricLine(
-                startMs: min(row.0, words[0].startMs),
+                startMs: min(row.time, words[0].startMs),
                 text: text,
-                words: words
+                words: words,
+                backgroundVocals: row.bgs
             )
         }
     }

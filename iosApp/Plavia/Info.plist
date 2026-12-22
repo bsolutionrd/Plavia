@@ -52,7 +52,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>73</string>
+	<string>74</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Plavia Connect usa la red local para emparejar este iPhone con la app de escritorio en la misma Wi‑Fi.</string>
 	<key>NSBonjourServices</key>

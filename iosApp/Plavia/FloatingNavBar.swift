@@ -10,6 +10,7 @@ struct FloatingNavBar: View {
     @ObservedObject var theme = ThemeManager.shared
     /// Encendido: el cristal actual. Apagado: barra sólida.
     @AppStorage("liquid_glass") private var liquidGlass = true
+    @AppStorage("liquid_glass_frost") private var liquidGlassFrost = false
 
     /// Android `TRACK_SWIPE_THRESHOLD = 72.dp`, `PULL_BIAS = 1.5`.
     private let trackSwipeThreshold: CGFloat = 72
@@ -48,12 +49,19 @@ struct FloatingNavBar: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 6)
             .background {
-                if liquidGlass {
-                    Capsule(style: .continuous)
-                        .fill(.ultraThinMaterial.opacity(0.85))
-                } else {
-                    Capsule(style: .continuous)
-                        .fill(Color(white: 0.12).opacity(0.96))
+                Group {
+                    if liquidGlass {
+                        if liquidGlassFrost {
+                            Capsule(style: .continuous)
+                                .fill(.thinMaterial.opacity(0.92))
+                        } else {
+                            Capsule(style: .continuous)
+                                .fill(.ultraThinMaterial.opacity(0.85))
+                        }
+                    } else {
+                        Capsule(style: .continuous)
+                            .fill(Color(white: 0.12).opacity(0.96))
+                    }
                 }
             }
             .overlay(
@@ -142,12 +150,19 @@ struct FloatingNavBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background {
-            if liquidGlass {
-                RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
-                    .fill(.ultraThinMaterial.opacity(0.85))
-            } else {
-                RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
-                    .fill(Color(white: 0.12).opacity(0.96))
+            Group {
+                if liquidGlass {
+                    if liquidGlassFrost {
+                        RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
+                            .fill(.thinMaterial.opacity(0.92))
+                    } else {
+                        RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
+                            .fill(.ultraThinMaterial.opacity(0.85))
+                    }
+                } else {
+                    RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
+                        .fill(Color(white: 0.12).opacity(0.96))
+                }
             }
         }
         .overlay(
