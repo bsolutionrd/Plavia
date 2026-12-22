@@ -221,4 +221,55 @@ object WearProtocol {
 
     /** Side of each row's thumbnail on [PATH_QUEUE]. */
     const val ROW_ART_PX = 96
+
+    // ---- Library and offline downloads ----
+
+    /**
+     * Watch → phone channel: the watch writes a one-line request and the phone
+     * answers with JSON. See [CATALOG_SUMMARIES] and [CATALOG_TRACKS].
+     *
+     * A channel rather than a DataItem because a playlist's track list can
+     * outgrow the Data Layer's ~100 KB cap, and because the watch is the one
+     * asking — it opens the channel, the phone fills it.
+     */
+    const val PATH_CATALOG = "/bitchord/catalog"
+
+    /**
+     * Request `summaries`. Response JSON:
+     * `{ playlists: [{id, title, count, thumb?}], liked: {id, title, count},
+     *    downloads: {id, title, count} }`.
+     */
+    const val CATALOG_SUMMARIES = "summaries"
+
+    /**
+     * Request `tracks\n<collectionId>`. [COLLECTION_LIKED],
+     * [COLLECTION_DOWNLOADS], or a playlist browse id. Response JSON:
+     * `{ id, title, tracks: [{id, title, artist, album, durationMs}] }`.
+     */
+    const val CATALOG_TRACKS = "tracks"
+
+    const val COLLECTION_LIKED = "liked"
+    const val COLLECTION_DOWNLOADS = "phone_downloads"
+
+    /**
+     * Watch → phone channel: one track's audio, cover and metadata, so the
+     * watch can keep it and play it with the phone nowhere near.
+     *
+     * Watch writes [trackId], title, artist, album (UTF) and durationMs (long).
+     * Phone answers with a status byte ([STREAM_OK] / [STREAM_FAILED]). On
+     * failure a UTF reason follows. On success: metadata JSON (UTF), cover
+     * length (int, 0 if none) and JPEG bytes, audio length (long, -1 unknown)
+     * and the audio. The phone prefers a progressive file already on the
+     * device, otherwise it resolves through the same chain [PATH_STREAM] uses,
+     * capped the same way, and refuses a DASH/HLS manifest the watch's player
+     * cannot open from a local file.
+     */
+    const val PATH_DOWNLOAD = "/bitchord/download"
+
+    /**
+     * The watch started playing a file it already holds. If this watch was the
+     * phone's speaker, the music comes back to the phone rather than leaving
+     * both players fighting over the output.
+     */
+    const val CMD_LEAVE_SPEAKER = "leave_speaker"
 }

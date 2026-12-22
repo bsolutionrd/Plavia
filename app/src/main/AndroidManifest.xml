@@ -677,6 +677,22 @@
                     android:pathPrefix="/bitchord/stream"
                     android:scheme="wear" />
             </intent-filter>
+            <!-- Library summaries and track lists for the watch. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/bitchord/catalog"
+                    android:scheme="wear" />
+            </intent-filter>
+            <!-- Audio the watch is saving to play offline. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/bitchord/download"
+                    android:scheme="wear" />
+            </intent-filter>
         </service>
 
         <receiver

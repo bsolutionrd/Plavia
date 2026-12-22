@@ -23,13 +23,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import com.music.plavia.wear.ui.Ambient
 import com.music.plavia.wear.ui.LocalAmbient
+import com.music.plavia.wear.data.OfflineDownloads
+import com.music.plavia.wear.data.OfflineStore
 import com.music.plavia.wear.data.PhoneLink
+import com.music.plavia.wear.playback.OfflinePlayer
 import com.music.plavia.wear.ui.BitChordWearTheme
 import com.music.plavia.wear.ui.WearApp
 
 class WearViewModel(app: Application) : AndroidViewModel(app) {
     /** Outlives a rotation-less recreate (theme, locale) so the last state stays drawn. */
     val link = PhoneLink(app, viewModelScope)
+    val store = OfflineStore(app)
+    val downloads = OfflineDownloads(app, store)
+
+    init {
+        OfflinePlayer.attachStore(store)
+    }
 
     override fun onCleared() = link.stop()
 }
@@ -97,7 +106,7 @@ class WearActivity : ComponentActivity() {
         setContent {
             BitChordWearTheme {
                 CompositionLocalProvider(LocalAmbient provides ambient.value) {
-                    WearApp(model.link)
+                    WearApp(model)
                 }
             }
         }

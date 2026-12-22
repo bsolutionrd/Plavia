@@ -75,6 +75,7 @@ import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 import com.music.plavia.wear.WearProtocol as P
 
 /**
@@ -462,6 +463,130 @@ object WearBridge {
 
     private const val STREAM_BUFFER = 32 * 1024
 
+    /**
+     * Answers a catalog request the watch opened on [P.PATH_CATALOG]. JSON
+     * over a channel so a long playlist is not clipped by a DataItem.
+     */
+    internal fun serveCatalog(context: Context, channel: ChannelClient.Channel) {
+        val app = context.applicationContext
+        streamPool.execute {
+            val client = Wearable.getChannelClient(app)
+            try {
+                val input = DataInputStream(Tasks.await(client.getInputStream(channel), 15, TimeUnit.SECONDS))
+                val output = DataOutputStream(
+                    BufferedOutputStream(Tasks.await(client.getOutputStream(channel), 15, TimeUnit.SECONDS), STREAM_BUFFER),
+                )
+                val request = input.readUTF()
+                val json = runBlocking { WearCatalog.answer(app, request) }
+                val bytes = json.toByteArray(Charsets.UTF_8)
+                output.writeByte(P.STREAM_OK)
+                output.writeInt(bytes.size)
+                output.write(bytes)
+                output.flush()
+            } catch (e: Exception) {
+                Log.w(TAG, "catalog: ${e.message}")
+            } finally {
+                runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
+            }
+        }
+    }
+
+    /**
+     * Sends one track to the watch for offline playback. Failures are per
+     * track: a playlist download keeps going.
+     */
+    internal fun serveDownload(context: Context, channel: ChannelClient.Channel, ensureService: () -> Unit) {
+        val app = context.applicationContext
+        streamPool.execute {
+            val client = Wearable.getChannelClient(app)
+            var audio: WearCatalog.AudioOpen? = null
+            val previousCeiling = AppSettings.streamCeilingOverride.value
+            try {
+                val input = DataInputStream(Tasks.await(client.getInputStream(channel), 15, TimeUnit.SECONDS))
+                val output = DataOutputStream(
+                    BufferedOutputStream(Tasks.await(client.getOutputStream(channel), 20, TimeUnit.SECONDS), STREAM_BUFFER),
+                )
+                val trackId = input.readUTF()
+                val title = input.readUTF()
+                val artist = input.readUTF()
+                val album = input.readUTF()
+                val durationMs = input.readLong()
+                val song = runBlocking { WearCatalog.songFor(app, trackId, title, artist, album) }
+                val factory = streams ?: run {
+                    ensureService()
+                    var waited = 0
+                    while (streams == null && waited < 6_000) {
+                        Thread.sleep(100)
+                        waited += 100
+                    }
+                    streams
+                }
+                // Same ceiling as the watch speaker: lossless cannot survive
+                // the watch hop, and a FLAC-only addon answer is a manifest.
+                if (speaker?.active != true) {
+                    AppSettings.streamCeilingOverride.value = AudioQuality.MEDIUM
+                }
+                val opened = runBlocking { WearCatalog.openAudio(app, song, factory) }
+                audio = opened
+                if (opened is WearCatalog.AudioOpen.Failed) {
+                    output.writeByte(P.STREAM_FAILED)
+                    output.writeUTF(opened.reason)
+                    output.flush()
+                    return@execute
+                }
+                val art = runBlocking {
+                    loadBitmap(app, song.thumbnailUrl, NOTIFICATION_ART_PX, P.ART_PX)?.jpeg(85)
+                }
+                val meta = JSONObject()
+                    .put("id", song.videoId)
+                    .put("title", song.title.ifBlank { title })
+                    .put("artist", song.artist.ifBlank { artist })
+                    .put("album", song.albumName ?: album)
+                    .put("durationMs", if (durationMs > 0) durationMs else WearCatalog.durationMs(song.durationText))
+                    .put("ext", opened.extension)
+                    .toString()
+                output.writeByte(P.STREAM_OK)
+                output.writeUTF(meta)
+                if (art == null) {
+                    output.writeInt(0)
+                } else {
+                    output.writeInt(art.size)
+                    output.write(art)
+                }
+                val total = when {
+                    opened.length >= 0 -> opened.length
+                    else -> -1L
+                }
+                output.writeLong(total)
+                if (opened.prefixSize > 0) output.write(opened.prefix, 0, opened.prefixSize)
+                val buffer = ByteArray(STREAM_BUFFER)
+                var served = opened.prefixSize.toLong()
+                while (true) {
+                    val read = when (opened) {
+                        is WearCatalog.AudioOpen.Stream -> opened.read(buffer)
+                        is WearCatalog.AudioOpen.Local -> opened.read(buffer)
+                        else -> C.RESULT_END_OF_INPUT
+                    }
+                    if (read == C.RESULT_END_OF_INPUT || read < 0) break
+                    if (read > 0) {
+                        output.write(buffer, 0, read)
+                        served += read
+                    }
+                }
+                output.flush()
+                Log.d(TAG, "download ${song.videoId} ${served / 1024}KB")
+            } catch (e: Exception) {
+                Log.d(TAG, "download ended: ${e.javaClass.simpleName} ${e.message}")
+            } finally {
+                audio?.close()
+                if (speaker?.active != true) {
+                    AppSettings.streamCeilingOverride.value = previousCeiling
+                }
+                runCatching { Tasks.await(client.close(channel), 5, TimeUnit.SECONDS) }
+            }
+        }
+    }
+
     // ---- Internals ----
 
     private fun schedule(app: Context) {
@@ -639,6 +764,13 @@ class WearCommandService : WearableListenerService() {
                 WearBridge.publishOutputs(this)
                 return
             }
+            P.CMD_LEAVE_SPEAKER -> {
+                main.post {
+                    WearBridge.speaker?.stop(resumeHere = true)
+                    WearBridge.publishOutputs(this)
+                }
+                return
+            }
             P.CMD_SELECT_OUTPUT -> {
                 main.post {
                     AudioRouting.select(arg.toIntOrNull())
@@ -737,11 +869,24 @@ class WearCommandService : WearableListenerService() {
     }
 
     override fun onChannelOpened(channel: ChannelClient.Channel) {
-        if (channel.path != P.PATH_STREAM) return
-        WearBridge.onWatchSeen(this)
-        WearBridge.serveStream(this, channel) {
-            // Binding is what brings the service, and the chain it builds, up.
-            Controllers.use(applicationContext, onMissing = {}) {}
+        when (channel.path) {
+            P.PATH_STREAM -> {
+                WearBridge.onWatchSeen(this)
+                WearBridge.serveStream(this, channel) {
+                    // Binding is what brings the service, and the chain it builds, up.
+                    Controllers.use(applicationContext, onMissing = {}) {}
+                }
+            }
+            P.PATH_CATALOG -> {
+                WearBridge.onWatchSeen(this)
+                WearBridge.serveCatalog(this, channel)
+            }
+            P.PATH_DOWNLOAD -> {
+                WearBridge.onWatchSeen(this)
+                WearBridge.serveDownload(this, channel) {
+                    Controllers.use(applicationContext, onMissing = {}) {}
+                }
+            }
         }
     }
 

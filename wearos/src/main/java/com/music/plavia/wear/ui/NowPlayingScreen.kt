@@ -113,6 +113,7 @@ fun NowPlayingScreen(
     artwork: ImageBitmap?,
     volume: Volume?,
     actions: PlayerActions,
+    offline: Boolean = false,
 ) {
     val view = LocalView.current
     val latestHapticsEnabled by rememberUpdatedState(np.hapticFeedback)
@@ -205,6 +206,14 @@ fun NowPlayingScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(h * 0.03f))
+            if (offline) {
+                Text(
+                    text = stringResource(R.string.playing_offline).uppercase(),
+                    style = WearType.caption,
+                    color = AccentRed,
+                    textAlign = TextAlign.Center,
+                )
+            }
             key(np.mediaId) {
                 Text(
                     text = np.title,

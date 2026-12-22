@@ -132,7 +132,17 @@ private fun QueueCell(row: QueueRow, isCurrent: Boolean, isPast: Boolean, onClic
 
 /** Shuffle, repeat and love, with the state each is in on the phone. */
 @Composable
-fun MoreScreen(np: NowPlaying?, link: PhoneLink, onOpenOutput: () -> Unit) {
+fun MoreScreen(
+    np: NowPlaying?,
+    link: PhoneLink,
+    onOpenOutput: () -> Unit,
+    onOpenLibrary: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
+    offline: Boolean = false,
+    onShuffle: () -> Unit = link::toggleShuffle,
+    onRepeat: () -> Unit = link::cycleRepeat,
+    onLike: () -> Unit = link::toggleLike,
+) {
     val state = rememberScalingLazyListState(initialCenterItemIndex = 1)
     val onWatch by link.watchSpeaker.collectAsStateWithLifecycle()
     ScreenScaffold(scrollState = state) { padding ->
@@ -143,7 +153,25 @@ fun MoreScreen(np: NowPlaying?, link: PhoneLink, onOpenOutput: () -> Unit) {
             modifier = Modifier.background(Color.Black),
         ) {
             item(key = "header") { Header(stringResource(R.string.more)) }
-            item(key = "output") {
+            item(key = "library") {
+                ToggleCell(
+                    icon = R.drawable.ic_queue,
+                    label = stringResource(R.string.library),
+                    value = null,
+                    active = false,
+                    onClick = onOpenLibrary,
+                )
+            }
+            item(key = "downloads") {
+                ToggleCell(
+                    icon = R.drawable.ic_watch,
+                    label = stringResource(R.string.downloads),
+                    value = null,
+                    active = false,
+                    onClick = onOpenDownloads,
+                )
+            }
+            if (!offline) item(key = "output") {
                 ToggleCell(
                     icon = if (onWatch) R.drawable.ic_watch else R.drawable.ic_phone,
                     label = stringResource(R.string.output),
@@ -162,7 +190,7 @@ fun MoreScreen(np: NowPlaying?, link: PhoneLink, onOpenOutput: () -> Unit) {
                     label = stringResource(R.string.shuffle),
                     value = stringResource(if (np.shuffle) R.string.on else R.string.off),
                     active = np.shuffle,
-                    onClick = link::toggleShuffle,
+                    onClick = onShuffle,
                 )
             }
             item(key = "repeat") {
@@ -178,7 +206,7 @@ fun MoreScreen(np: NowPlaying?, link: PhoneLink, onOpenOutput: () -> Unit) {
                     ),
                     active = np.repeatMode != PhoneLink.REPEAT_OFF,
                     badge = if (np.repeatMode == PhoneLink.REPEAT_ONE) "1" else null,
-                    onClick = link::cycleRepeat,
+                    onClick = onRepeat,
                 )
             }
             if (np.canLike) item(key = "love") {
@@ -188,7 +216,7 @@ fun MoreScreen(np: NowPlaying?, link: PhoneLink, onOpenOutput: () -> Unit) {
                     value = null,
                     active = np.liked,
                     activeTint = AccentRed,
-                    onClick = link::toggleLike,
+                    onClick = onLike,
                 )
             }
         }
@@ -250,7 +278,7 @@ private fun ToggleCell(
 
 /** A grouped cell: the phone's settings rows, rounded for a round screen. */
 @Composable
-private fun Cell(
+internal fun Cell(
     onClick: () -> Unit,
     dimmed: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
@@ -271,7 +299,7 @@ private fun Cell(
 }
 
 @Composable
-private fun Header(text: String) {
+internal fun Header(text: String) {
     Text(
         text = text,
         style = WearType.header,
@@ -284,7 +312,7 @@ private fun Header(text: String) {
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(
         text = text,
         style = WearType.subtitle,

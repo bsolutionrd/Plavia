@@ -6,13 +6,17 @@ Love where the phone offers it, Up Next, shuffle, repeat, the phone's volume on
 the crown or bezel, an always-on player, and an Output picker covering the
 phone's outputs and **this watch**.
 
-The watch is never a second player with a queue of its own. As the speaker it
-is a receiver, exactly like a Cast device: the phone keeps the queue (paused)
-and decides every track, the watch plays the one it is told plus the next two,
-reports back, and the phone's app, notification, widgets and the watch UI all
-show the same state. Audio is read through the phone's own resolver and cache
-over a Wearable channel, so the watch needs no network or account. Tracks the
-phone serves as a DASH manifest can't play on the watch yet.
+Remote mode is unchanged: the watch is a remote, and as the speaker it is a
+receiver like a Cast device — the phone keeps the queue. Audio is read through
+the phone's own resolver and cache over a Wearable channel, so the watch needs
+no network or account. Tracks the phone serves as a DASH manifest can't play
+on the watch yet.
+
+The watch can also keep songs. Library on the watch asks the phone for
+playlists, Liked and the phone's downloads; a track or a whole playlist is
+copied onto the watch over a Wearable channel and played from
+`filesDir/offline_music/` with the phone nowhere near. A track that only
+exists as DASH or HLS is skipped and the rest of the playlist still lands.
 
 The APK is about 4.5 MB (most of it Media3, for the speaker), R8 is on for every
 build type, and the app listens only while it is on screen or playing.

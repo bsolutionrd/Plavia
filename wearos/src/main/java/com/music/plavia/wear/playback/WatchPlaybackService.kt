@@ -31,7 +31,7 @@ class WatchPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(PhoneStreamDataSource.Factory(this)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(WatchDataSource.Factory(this)))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -59,6 +59,7 @@ class WatchPlaybackService : MediaSessionService() {
             .setSessionActivity(open)
             .build()
         Speaker.attach(this, player)
+        OfflinePlayer.attach(this, player)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -70,7 +71,10 @@ class WatchPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         session?.run {
-            (player as? ExoPlayer)?.let(Speaker::detach)
+            (player as? ExoPlayer)?.let {
+                Speaker.detach(it)
+                OfflinePlayer.detach(it)
+            }
             player.release()
             release()
         }

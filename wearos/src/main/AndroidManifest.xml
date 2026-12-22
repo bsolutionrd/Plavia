@@ -31,7 +31,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BitChordWear">
 
-        <!-- A remote for the phone app; it does nothing on its own. -->
+        <!-- Plays downloaded songs on its own; the phone is still needed to fetch them. -->
         <!-- AmbientLifecycleObserver drives always-on through the platform's wearable library. -->
         <uses-library
             android:name="com.google.android.wearable"
@@ -39,7 +39,7 @@
 
         <meta-data
             android:name="com.google.android.wearable.standalone"
-            android:value="false" />
+            android:value="true" />
 
         <activity
             android:name=".WearActivity"

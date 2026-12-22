@@ -75,11 +75,28 @@ object Speaker {
         main.post { handleOnMain(context.applicationContext, command, payload) }
     }
 
+    /**
+     * Drop speaker state on this watch without waiting for the phone. Used when
+     * the wearer starts a downloaded track: the local player must not then be
+     * cleared by a stop that lands a moment later.
+     */
+    fun relinquish() {
+        val work = Runnable {
+            pendingLoad = null
+            player?.run {
+                stop()
+                clearMediaItems()
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) work.run() else main.post(work)
+    }
+
     private fun handleOnMain(context: Context, command: String, payload: ByteArray?) {
         app = context
         val text = payload?.let { String(it, Charsets.UTF_8) }.orEmpty()
         when (command) {
             P.SPEAKER_LOAD -> {
+                OfflinePlayer.stop()
                 val map = payload?.let { runCatching { DataMap.fromByteArray(it) }.getOrNull() } ?: return
                 if (player == null) {
                     pendingLoad = map

@@ -40,4 +40,25 @@
     <string name="update_channel">Updates</string>
     <string name="update_ready">Plavia update ready</string>
     <string name="update_tap">Tap to install the update from your phone.</string>
+    <string name="library">Library</string>
+    <string name="playlists">Playlists</string>
+    <string name="favorites">Liked</string>
+    <string name="on_your_phone">On your phone</string>
+    <string name="downloads">Downloads</string>
+    <string name="songs">Songs</string>
+    <string name="download">Download</string>
+    <string name="download_playlist">Download playlist</string>
+    <string name="download_progress">%1$d/%2$d · %3$d%%</string>
+    <string name="download_failed">%d tracks could not be saved</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="on_watch">On watch</string>
+    <string name="no_playlists">No playlists</string>
+    <string name="no_downloads">Nothing downloaded yet</string>
+    <string name="song_count">%d songs</string>
+    <string name="storage_used">%s on this watch</string>
+    <string name="playing_offline">Playing offline</string>
+    <string name="offline_ready">Downloaded songs are ready to play without your phone.</string>
+    <string name="library_needs_phone">Connect your phone to browse playlists, likes and downloads.</string>
 </resources>
