@@ -128,12 +128,40 @@ struct DetailShelf: Identifiable {
     var items: [HomeItem]
 }
 
-/// Una línea de letra. startMs == 0 en letras sin tiempo.
+/// Una palabra cantada. `startMs`/`endMs` cubren la palabra entera; el barrido
+/// avanza letra a letra dentro de ese tramo (silabas pegadas sin espacio).
+struct LyricWord: Hashable {
+    var startMs: Int
+    var endMs: Int
+    var text: String
+
+    /// Caracteres ya cantados en `positionMs`, de 0 a `text.count`.
+    func charsSung(at positionMs: Int) -> Double {
+        let count = text.count
+        guard count > 0 else { return 0 }
+        if positionMs <= startMs { return 0 }
+        if positionMs >= endMs { return Double(count) }
+        let span = max(endMs - startMs, 1)
+        return Double(positionMs - startMs) / Double(span) * Double(count)
+    }
+
+    var sungFraction: (Int) -> CGFloat {
+        { position in
+            CGFloat(charsSung(at: position) / Double(max(text.count, 1)))
+        }
+    }
+}
+
+/// Una línea de letra. `startMs == 0` en letras sin tiempo.
+/// `words` solo lo rellenan BetterLyrics, LyricsPlus y el LRC mejorado.
 struct LyricLine: Identifiable, Hashable {
-    var id: Int { startMs }
+    var id: String { "\(startMs)|\(text)" }
     let startMs: Int
     let text: String
-    var isTimed: Bool { startMs > 0 }
+    var words: [LyricWord] = []
+
+    var isTimed: Bool { startMs > 0 || words.contains { $0.startMs > 0 } }
+    var isWordSynced: Bool { !words.isEmpty }
 }
 
 enum SearchKind: String, CaseIterable {

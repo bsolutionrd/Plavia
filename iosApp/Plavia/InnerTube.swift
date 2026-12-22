@@ -833,6 +833,16 @@ final class InnerTube {
     /// timedLyricsData; 2) misma página móvil → musicDescriptionShelfRenderer
     /// (letra sin tiempo); 3) browse web → misma estantería; 4) LRCLIB.
     func lyrics(for song: Song) async -> [LyricLine]? {
+        async let wordSynced = WordSyncedLyrics.fetch(for: song)
+        async let lines = lineSyncedLyrics(for: song)
+        if let word = await wordSynced, word.contains(where: \.isWordSynced) {
+            return word
+        }
+        return await lines
+    }
+
+    /// Letras por línea: YouTube Music, transcripción y LRCLIB.
+    private func lineSyncedLyrics(for song: Song) async -> [LyricLine]? {
         if let (_, lyricsId, lyricsParams) = try? await nextQueue(videoId: song.videoId),
            let lyricsId {
             if let mobile = try? await postMobile("browse", body: browseBody(browseId: lyricsId, params: lyricsParams)) {
@@ -921,6 +931,8 @@ final class InnerTube {
               let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         if let synced = json["syncedLyrics"] as? String, !synced.isEmpty {
+            let enhanced = EnhancedLrc.parse(synced)
+            if enhanced.contains(where: \.isWordSynced) { return enhanced }
             let lines = parseLRC(synced)
             if !lines.isEmpty { return lines }
         }

@@ -8,6 +8,8 @@ struct FloatingNavBar: View {
     var artNamespace: Namespace.ID
     @EnvironmentObject var player: PlayerManager
     @ObservedObject var theme = ThemeManager.shared
+    /// Encendido: el cristal actual. Apagado: barra sólida.
+    @AppStorage("liquid_glass") private var liquidGlass = true
 
     /// Android `TRACK_SWIPE_THRESHOLD = 72.dp`, `PULL_BIAS = 1.5`.
     private let trackSwipeThreshold: CGFloat = 72
@@ -45,10 +47,15 @@ struct FloatingNavBar: View {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 6)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(.ultraThinMaterial.opacity(0.85))
-            )
+            .background {
+                if liquidGlass {
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial.opacity(0.85))
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(Color(white: 0.12).opacity(0.96))
+                }
+            }
             .overlay(
                 Capsule(style: .continuous)
                     .strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5)
@@ -100,6 +107,7 @@ struct FloatingNavBar: View {
             Spacer(minLength: 0)
 
             Button {
+                PlaviaHaptics.play(player.isPlaying ? .pause : .resume)
                 player.togglePlayPause()
             } label: {
                 Group {
@@ -121,6 +129,7 @@ struct FloatingNavBar: View {
             .accessibilityLabel(player.isLoading ? "Cargando" : (player.isPlaying ? "Pausar" : "Reproducir"))
 
             Button {
+                PlaviaHaptics.play(.skipNext)
                 player.next()
             } label: {
                 Image(systemName: "forward.fill")
@@ -132,10 +141,15 @@ struct FloatingNavBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
-                .fill(.ultraThinMaterial.opacity(0.85))
-        )
+        .background {
+            if liquidGlass {
+                RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
+                    .fill(.ultraThinMaterial.opacity(0.85))
+            } else {
+                RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
+                    .fill(Color(white: 0.12).opacity(0.96))
+            }
+        }
         .overlay(
             RoundedRectangle(cornerRadius: PlayerSheetController.miniDockCorner, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5)
@@ -153,7 +167,10 @@ struct FloatingNavBar: View {
                 )
             }
         )
-        .onTapGesture { sheet.open() }
+        .onTapGesture {
+            PlaviaHaptics.play(.expand)
+            sheet.open()
+        }
         .highPriorityGesture(miniDragGesture())
     }
 
@@ -205,8 +222,10 @@ struct FloatingNavBar: View {
                     sheet.release(velocityY: value.estimatedVelocityY, travel: travel)
                 case .horizontal:
                     if horizontalDrag <= -trackSwipeThreshold {
+                        PlaviaHaptics.play(.skipNext)
                         player.next()
                     } else if horizontalDrag >= trackSwipeThreshold {
+                        PlaviaHaptics.play(.skipPrevious)
                         player.previous()
                     }
                     horizontalDrag = 0
@@ -224,7 +243,7 @@ struct FloatingNavBar: View {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                 selectedTab = index
             }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            PlaviaHaptics.play(.select)
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: item.icon)

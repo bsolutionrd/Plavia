@@ -1,0 +1,33 @@
+/* Plavia — فارسی. فقط رشته‌های ویژگی‌های تازه. */
+
+"speed_dial" = "شمارهٔ سریع";
+"speed_dial_subtitle" = "بخش «دوباره گوش دهید» یوتیوب را به‌صورت شبکه‌ای در بالای خانه نشان می‌دهد";
+"customize_home" = "سفارشی‌سازی خانه";
+"customize_home_subtitle" = "نمایش، پنهان کردن و تغییر ترتیب بخش‌ها";
+"restore_default" = "بازنشانی پیش‌فرض";
+"liquid_glass" = "شیشهٔ مایع";
+"liquid_glass_subtitle" = "جنس نیمه‌شفاف روی نوار ناوبری شناور. خاموش، نوار یکدست است.";
+"player_theme" = "تم پخش‌کننده";
+"player_theme_default" = "پیش‌فرض";
+"player_theme_legacy" = "قدیمی";
+"player_theme_simple" = "ساده";
+"player_theme_default_subtitle" = "رنگ‌های جلد زیر آن ادامه پیدا می‌کنند";
+"player_theme_legacy_subtitle" = "لکه‌های رنگی پشت پخش‌کننده، مثل نسخهٔ ۱٫۵";
+"player_theme_simple_subtitle" = "محو جلد در پس‌زمینهٔ همهٔ پخش‌کننده";
+"haptic_feedback" = "بازخورد لمسی";
+"haptic_feedback_subtitle" = "لرزش روی کنترل‌ها و هنگام مکث، ادامه یا تغییر قطعه.";
+"resonance" = "رزونانس";
+"resonance_login_description" = "سرور، نام کاربری و کلید API رزونانس خود را وارد کنید. هیچ سروری از قبل پر نشده است.";
+"resonance_server" = "سرور";
+"resonance_username" = "نام کاربری";
+"resonance_api_key" = "کلید API";
+"resonance_threshold" = "آستانهٔ ثبت شنیدن";
+"resonance_primary_artist" = "فقط هنرمند اصلی";
+"resonance_save" = "بررسی و ذخیره";
+"resonance_invalid" = "سرور، نام کاربری یا کلید پذیرفته نشد.";
+"resonance_saved" = "رزونانس وصل شد.";
+"resonance_forget" = "فراموش کردن رزونانس";
+"resonance_enabled" = "فرستادن شنیده‌ها";
+"lyrics_searching" = "در حال جستجوی متن…";
+"lyrics_unavailable" = "متن ترانه موجود نیست";
+"lyrics_unavailable_detail" = "هیچ منبعی متن این ترانه را ندارد.";

@@ -145,6 +145,30 @@ struct ContentView: View {
             if !frames.dock.isNull { playerSheet.miniDockFrame = frames.dock }
             if !frames.art.isNull { playerSheet.miniArtFrame = frames.art }
         }
+        .onChange(of: player.currentIndex) { _ in
+            ResonanceScrobbler.shared.note(
+                song: player.currentSong,
+                position: player.progress,
+                duration: player.duration,
+                playing: player.isPlaying
+            )
+        }
+        .onChange(of: player.progress) { value in
+            ResonanceScrobbler.shared.note(
+                song: player.currentSong,
+                position: value,
+                duration: player.duration,
+                playing: player.isPlaying
+            )
+        }
+        .onChange(of: player.isPlaying) { playing in
+            ResonanceScrobbler.shared.note(
+                song: player.currentSong,
+                position: player.progress,
+                duration: player.duration,
+                playing: playing
+            )
+        }
         .task {
             if UserDefaults.standard.bool(forKey: "debugOpenAccountSwitcher") {
                 UserDefaults.standard.set(false, forKey: "debugOpenAccountSwitcher")
@@ -363,6 +387,44 @@ struct ContentView: View {
                 activeDetail = nil
                 showAccountSwitcher = false
                 showSettings = false
+            } else if trimmed == "resume" || trimmed == "playpause" {
+                player.resumePlayback()
+            } else if trimmed == "progress" {
+                let line = "\(player.progress)\t\(player.isPlaying)\t\(player.duration)\n"
+                let out = dir.appendingPathComponent("progress.txt")
+                if let data = line.data(using: .utf8) {
+                    if FileManager.default.fileExists(atPath: out.path) {
+                        if let handle = try? FileHandle(forWritingTo: out) {
+                            defer { try? handle.close() }
+                            try? handle.seekToEnd()
+                            try? handle.write(contentsOf: data)
+                        }
+                    } else {
+                        try? data.write(to: out)
+                    }
+                }
+            } else if trimmed == "appearance" || trimmed == "apariencia" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                UserDefaults.standard.set(true, forKey: "debugOpenAppearance")
+                showSettings = true
+            } else if trimmed == "customize" || trimmed == "customize-home" {
+                showPlayer.wrappedValue = false
+                showAudioOutputSheet = false
+                activeDetail = nil
+                UserDefaults.standard.set(true, forKey: "debugOpenCustomizeHome")
+                showSettings = true
+            } else if trimmed == "lyrics" || trimmed == "letra" {
+                showAudioOutputSheet = false
+                activeDetail = nil
+                showSettings = false
+                if player.currentSong == nil {
+                    let song = Song(id: "ciqR8eQDr2w", title: "El Heladero", artist: "Chimbala")
+                    player.play(song, in: [song])
+                }
+                UserDefaults.standard.set(true, forKey: "debugOpenLyrics")
+                showPlayer.wrappedValue = true
             }
         }
         .onChange(of: library.libraryTabRequest) { tab in
@@ -698,7 +760,9 @@ struct HomeView: View {
     @ObservedObject var theme = ThemeManager.shared
 
     @AppStorage("greetingName") private var greetingName = ""
+    @AppStorage("show_speed_dial") private var showSpeedDial = false
     @ObservedObject private var account = AccountStore.shared
+    @ObservedObject private var homeLayout = HomeLayoutStore.shared
 
     @State private var shelves: [HomeShelf] = []
     @State private var moodSections: [MoodSection] = []
@@ -749,41 +813,8 @@ struct HomeView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.horizontal, 20)
                         }
-                        // 1. Tu mezcla del día (Daily Mix determinista)
-                        if !dailyMixSongs.isEmpty {
-                            dailyMixCard
-                        }
-                        if let local = localTopShelf?.items.first {
-                            premiereRow(title: "Estreno local", item: local)
-                        }
-                        if let world = worldTopShelf?.items.first {
-                            premiereRow(title: "Estreno mundial", item: world)
-                        }
-
-                        // Tu semana en música vive en Biblioteca, como en Android.
-                        if let local = localTopShelf, !local.items.isEmpty {
-                            rankedTopShelf(title: local.title, items: local.items)
-                                .id("localTop")
-                        }
-
-                        // 4. Top 10 Mundial (Chart global)
-                        if let world = worldTopShelf, !world.items.isEmpty {
-                            rankedTopShelf(title: world.title, items: world.items)
-                        }
-
-                        // 5. Estrenos de tus artistas
-                        if let premieres = artistPremieresShelf, !premieres.items.isEmpty {
-                            homeShelfView(shelf: premieres)
-                        }
-
-                        // 6. Estados de ánimo (Moods & Activities)
-                        if !moodSections.isEmpty {
-                            moodsShelf
-                        }
-
-                        // 7. Estantes restantes de YouTube Music
-                        ForEach(shelves) { shelf in
-                            homeShelfView(shelf: shelf)
+                        ForEach(visibleHomeSections) { section in
+                            homeSectionView(section)
                         }
                     }
                 }
@@ -1066,6 +1097,74 @@ struct HomeView: View {
         }
     }
 
+    private var visibleHomeSections: [HomeSectionPref] {
+        let natural = makeNaturalSections()
+        let arranged = homeLayout.arrange(natural)
+        guard showSpeedDial else { return arranged }
+        let key = natural.first { HomeLayoutEngine.isSpeedDialSource($0.title) }?.key
+        let placed = key.map { id in homeLayout.sections.contains { $0.key == id } } ?? false
+        return HomeLayoutEngine.leading(arranged, key: key, alreadyPlaced: placed)
+    }
+
+    private func makeNaturalSections() -> [HomeSectionPref] {
+        var rows: [HomeSectionPref] = []
+        func add(_ key: String, _ title: String) {
+            rows.append(HomeSectionPref(key: key, title: title, visible: true))
+        }
+        if !dailyMixSongs.isEmpty { add("daily_mix", "Tu mezcla del día") }
+        if localTopShelf?.items.first != nil { add("premiere_local", "Estreno local") }
+        if let local = localTopShelf, !local.items.isEmpty { add("local_top", local.title) }
+        if worldTopShelf?.items.first != nil { add("premiere_world", "Estreno mundial") }
+        if let world = worldTopShelf, !world.items.isEmpty { add("world_top", world.title) }
+        if let premieres = artistPremieresShelf, !premieres.items.isEmpty {
+            add("artist_premieres", premieres.title)
+        }
+        if !moodSections.isEmpty { add("moods", "Estados de ánimo y géneros") }
+        for shelf in shelves where !shelf.items.isEmpty {
+            add(HomeLayoutEngine.keyForShelf(shelf.title), shelf.title)
+        }
+        return HomeLayoutEngine.distinct(rows)
+    }
+
+    @ViewBuilder
+    private func homeSectionView(_ section: HomeSectionPref) -> some View {
+        switch section.key {
+        case "daily_mix":
+            dailyMixCard
+        case "premiere_local":
+            if let item = localTopShelf?.items.first {
+                premiereRow(title: "Estreno local", item: item)
+            }
+        case "local_top":
+            if let local = localTopShelf, !local.items.isEmpty {
+                rankedTopShelf(title: local.title, items: local.items)
+                    .id("localTop")
+            }
+        case "premiere_world":
+            if let item = worldTopShelf?.items.first {
+                premiereRow(title: "Estreno mundial", item: item)
+            }
+        case "world_top":
+            if let world = worldTopShelf, !world.items.isEmpty {
+                rankedTopShelf(title: world.title, items: world.items)
+            }
+        case "artist_premieres":
+            if let premieres = artistPremieresShelf, !premieres.items.isEmpty {
+                homeShelfView(shelf: premieres)
+            }
+        case "moods":
+            moodsShelf
+        default:
+            if let shelf = shelves.first(where: { HomeLayoutEngine.keyForShelf($0.title) == section.key }) {
+                if showSpeedDial && HomeLayoutEngine.isSpeedDialSource(shelf.title) {
+                    SpeedDialShelf(shelf: shelf, title: L10n.text("speed_dial"))
+                } else {
+                    homeShelfView(shelf: shelf)
+                }
+            }
+        }
+    }
+
     // MARK: - Estante Genérico de Inicio
     private func homeShelfView(shelf: HomeShelf) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -1095,6 +1194,7 @@ struct HomeView: View {
     private func load() async {
         if shelves.isEmpty, let cached = HomeCache.load(), !cached.isEmpty {
             applyHome(cached)
+            homeLayout.remember(makeNaturalSections())
             isLoading = false
         } else if shelves.isEmpty {
             isLoading = true
@@ -1114,6 +1214,7 @@ struct HomeView: View {
                 error = nil
                 isLoading = false
                 moodSections = (try? await InnerTube.shared.moods()) ?? moodSections
+                homeLayout.remember(makeNaturalSections())
                 return
             } catch {
                 lastError = error
@@ -2350,6 +2451,8 @@ struct SettingsView: View {
     @AppStorage("directSourceStream") private var directSourceStream = true
     @State private var settingsQuery = ""
     @State private var showSupport = false
+    @State private var showAppearance = false
+    @State private var showCustomizeHome = false
     @State private var supportMailPending = false
     @State private var supportMailLeft = false
     @State private var showSupportMailOpened = false
@@ -2386,6 +2489,17 @@ struct SettingsView: View {
                             Text("Comparte un código para escuchar la misma música al mismo tiempo")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
+                        }
+                    }
+                    NavigationLink {
+                        ResonanceSettingsView()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.text("resonance"))
+                            Text(L10n.text("resonance_login_description"))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .lineLimit(2)
                         }
                     }
                 }
@@ -2542,11 +2656,27 @@ struct SettingsView: View {
                     UserDefaults.standard.set(false, forKey: "debugOpenSupport")
                     showSupport = true
                 }
+                if UserDefaults.standard.bool(forKey: "debugOpenAppearance") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenAppearance")
+                    showAppearance = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenCustomizeHome") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
+                    showCustomizeHome = true
+                }
             }
             .onReceive(Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()) { _ in
                 if UserDefaults.standard.bool(forKey: "debugOpenSupport") {
                     UserDefaults.standard.set(false, forKey: "debugOpenSupport")
                     showSupport = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenAppearance") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenAppearance")
+                    showAppearance = true
+                }
+                if UserDefaults.standard.bool(forKey: "debugOpenCustomizeHome") {
+                    UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
+                    showCustomizeHome = true
                 }
             }
             }
@@ -2582,6 +2712,12 @@ struct SettingsView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Abrimos tu correo con el mensaje. Si no lo enviaste, puedes volver a Soporte.")
+        }
+        .sheet(isPresented: $showAppearance) {
+            NavigationStack { AppearanceSettingsView() }
+        }
+        .sheet(isPresented: $showCustomizeHome) {
+            CustomizeHomeSheet()
         }
     }
 }
@@ -2707,6 +2843,11 @@ struct AppearanceSettingsView: View {
     @ObservedObject var theme = ThemeManager.shared
     @AppStorage("greetingName") private var greetingName = ""
     @AppStorage("selectedAppIcon") private var selectedAppIcon = "Predeterminado"
+    @AppStorage("show_speed_dial") private var showSpeedDial = false
+    @AppStorage("liquid_glass") private var liquidGlass = true
+    @AppStorage("player_theme") private var playerTheme = PlayerTheme.simple.rawValue
+    @AppStorage("haptics_enabled") private var hapticsEnabled = true
+    @State private var showCustomizeHome = false
 
     var body: some View {
         Form {
@@ -2799,9 +2940,75 @@ struct AppearanceSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+
+            Section(L10n.text("customize_home")) {
+                Button {
+                    showCustomizeHome = true
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.text("customize_home"))
+                            .foregroundColor(.primary)
+                        Text(L10n.text("customize_home_subtitle"))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                Toggle(L10n.text("speed_dial"), isOn: $showSpeedDial)
+                Text(L10n.text("speed_dial_subtitle"))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Section(L10n.text("player_theme")) {
+                Picker(L10n.text("player_theme"), selection: $playerTheme) {
+                    ForEach(PlayerTheme.allCases) { theme in
+                        Text(L10n.text(theme.titleKey)).tag(theme.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text(playerThemeSubtitle)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Toggle(L10n.text("liquid_glass"), isOn: $liquidGlass)
+                Text(L10n.text("liquid_glass_subtitle"))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Section {
+                Toggle(L10n.text("haptic_feedback"), isOn: $hapticsEnabled)
+                Text(L10n.text("haptic_feedback_subtitle"))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
         .navigationTitle("Apariencia")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showCustomizeHome) {
+            CustomizeHomeSheet()
+        }
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "debugOpenCustomizeHome") {
+                UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showCustomizeHome = true
+                }
+            }
+        }
+        .onReceive(Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()) { _ in
+            if UserDefaults.standard.bool(forKey: "debugOpenCustomizeHome") {
+                UserDefaults.standard.set(false, forKey: "debugOpenCustomizeHome")
+                showCustomizeHome = true
+            }
+        }
+    }
+
+    private var playerThemeSubtitle: String {
+        switch PlayerTheme(rawValue: playerTheme) ?? .simple {
+        case .default: return L10n.text("player_theme_default_subtitle")
+        case .legacy: return L10n.text("player_theme_legacy_subtitle")
+        case .simple: return L10n.text("player_theme_simple_subtitle")
+        }
     }
 }
 
@@ -2970,22 +3177,34 @@ struct MiscellaneousSettingsView: View {
 // MARK: 11. Idioma
 struct LanguageSettingsView: View {
     @AppStorage("contentLanguage") private var contentLanguage = "es"
+    @AppStorage("app_language") private var appLanguage = "es"
 
     var body: some View {
         Form {
-            Section("Idioma de recomendaciones y catálogo") {
-                Picker("YouTube Music", selection: $contentLanguage) {
+            Section("Idioma de la app y del catálogo") {
+                Picker("Idioma", selection: $contentLanguage) {
                     Text("Español").tag("es")
                     Text("English").tag("en")
+                    Text("فارسی").tag("fa")
+                    Text("Svenska").tag("sv")
                 }
-                .pickerStyle(.segmented)
-                Text("Configura el idioma de los resultados de búsqueda y estantes editoriales de YouTube Music.")
+                Text("Español, inglés, persa y sueco. El catálogo de YouTube Music usa el mismo código.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
         }
         .navigationTitle("Idioma")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if UserDefaults.standard.string(forKey: "app_language") == nil {
+                appLanguage = contentLanguage
+            } else {
+                contentLanguage = appLanguage
+            }
+        }
+        .onChange(of: contentLanguage) { value in
+            appLanguage = value
+        }
     }
 }
 

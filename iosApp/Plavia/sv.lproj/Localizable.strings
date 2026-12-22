@@ -1,0 +1,33 @@
+/* Plavia — svenska. Strängar för de nya funktionerna. */
+
+"speed_dial" = "Snabbval";
+"speed_dial_subtitle" = "Visa YouTubes Lyssna igen som ett rutnät högst upp på Hem";
+"customize_home" = "Anpassa Hem";
+"customize_home_subtitle" = "Visa, dölj och ändra ordning på sektioner";
+"restore_default" = "Återställ standard";
+"liquid_glass" = "Liquid Glass";
+"liquid_glass_subtitle" = "Genomskinligt material i det flytande navfältet. Av stänger av det och fältet blir solitt.";
+"player_theme" = "Spelartema";
+"player_theme_default" = "Standard";
+"player_theme_legacy" = "Klassiskt";
+"player_theme_simple" = "Enkelt";
+"player_theme_default_subtitle" = "Omslagets färger fortsätter under det";
+"player_theme_legacy_subtitle" = "De drivande färgfläckarna bakom spelaren från v1.5";
+"player_theme_simple_subtitle" = "En mjuk oskärpa av omslaget bakom hela spelaren";
+"haptic_feedback" = "Haptisk feedback";
+"haptic_feedback_subtitle" = "Vibrerar vid kontroller och när uppspelningen pausas, återupptas eller byter spår.";
+"resonance" = "Resonance";
+"resonance_login_description" = "Skriv in din Resonance-server, ditt användarnamn och din API-nyckel. Inget är ifyllt åt dig.";
+"resonance_server" = "Server";
+"resonance_username" = "Användarnamn";
+"resonance_api_key" = "API-nyckel";
+"resonance_threshold" = "Scrobble-tröskel";
+"resonance_primary_artist" = "Bara huvudartisten";
+"resonance_save" = "Kontrollera och spara";
+"resonance_invalid" = "Servern, användarnamnet eller nyckeln avvisades.";
+"resonance_saved" = "Resonance är ansluten.";
+"resonance_forget" = "Glöm Resonance";
+"resonance_enabled" = "Skicka lyssningar";
+"lyrics_searching" = "Söker efter text…";
+"lyrics_unavailable" = "Ingen text";
+"lyrics_unavailable_detail" = "Ingen källa har texten till den här låten.";

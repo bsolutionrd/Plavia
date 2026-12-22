@@ -622,15 +622,20 @@ final class PlayerManager: ObservableObject {
             player.pause()
             isPlaying = false
         } else {
-            wantsPlayback = true
-            consecutiveFailures = 0
-            activateAudioSession()
-            if player.currentItem == nil || player.currentItem?.status == .failed {
-                // Item muerto (antes obligaba a cerrar y reabrir): recargar.
-                loadCurrent()
-            } else {
-                player.play()
-            }
+            resumePlayback()
+        }
+        updateNowPlaying()
+    }
+
+    /// Siempre intenta arrancar (útil si `wantsPlayback` quedó true pero AVPlayer no suena).
+    func resumePlayback() {
+        wantsPlayback = true
+        consecutiveFailures = 0
+        activateAudioSession()
+        if player.currentItem == nil || player.currentItem?.status == .failed {
+            loadCurrent()
+        } else {
+            player.play()
         }
         updateNowPlaying()
     }

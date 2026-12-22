@@ -121,6 +121,12 @@ struct PlayerView: View {
     @State private var panelDragY: CGFloat = 0
     @State private var qualityDetail: PlayingQuality?
     @State private var forceUpgradingBadge = false
+    /// Simple conserva el desenfoque actual. Default y Legacy son los otros temas.
+    @AppStorage("player_theme") private var playerThemeRaw = PlayerTheme.simple.rawValue
+
+    private var playerTheme: PlayerTheme {
+        PlayerTheme(rawValue: playerThemeRaw) ?? .simple
+    }
 
     private let gutter: CGFloat = 30
     private let headerH: CGFloat = 60
@@ -141,8 +147,8 @@ struct PlayerView: View {
             let bannerH = min(max(artPlaceholderHeight, 180), maxBanner)
 
             ZStack(alignment: .top) {
-                // Fondo Android FullArtworkBlur: llena TODO el panel (incl. safe bottom).
-                fullArtworkBlurBackdrop
+                // Fondo del tema. Simple = FullArtworkBlur, sin tocar ese desenfoque.
+                playerBackdrop
                     .frame(width: geo.size.width, height: geo.size.height)
                     .allowsHitTesting(false)
 
@@ -190,6 +196,12 @@ struct PlayerView: View {
         // Android FallbackBackdrop 0x121212
         .background(Color(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x12 / 255.0))
         .gesture(panelDragGesture(travel: travel))
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "debugOpenLyrics") {
+                UserDefaults.standard.set(false, forKey: "debugOpenLyrics")
+                tab = 1
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AVSystemController_SystemVolumeDidChangeNotification"))) { note in
             if let v = note.userInfo?["Volume"] as? Float {
                 systemVolume = Double(v)
@@ -234,6 +246,18 @@ struct PlayerView: View {
                     forceUpgradingBadge = false
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var playerBackdrop: some View {
+        switch playerTheme {
+        case .simple:
+            fullArtworkBlurBackdrop
+        case .default:
+            PlayerThemeBackdrop(style: .mesh, song: player.currentSong)
+        case .legacy:
+            PlayerThemeBackdrop(style: .legacy, song: player.currentSong)
         }
     }
 
@@ -332,6 +356,7 @@ struct PlayerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 glassDisc(systemName: library.isFavorite(song) ? "star.fill" : "star") {
+                    PlaviaHaptics.play(library.isFavorite(song) ? .toggleOff : .toggleOn)
                     library.toggleFavorite(song)
                 }
                 glassDisc(systemName: "ellipsis") {
@@ -388,9 +413,24 @@ struct PlayerView: View {
             }
             .padding(.horizontal, gutter)
 
-            HStack {
-                Spacer()
-                Button { player.previous() } label: {
+            HStack(spacing: 0) {
+                Button {
+                    PlaviaHaptics.play(player.shuffle ? .toggleOff : .toggleOn)
+                    player.shuffle.toggle()
+                } label: {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(player.shuffle ? theme.currentAccentColor : Color.white.opacity(0.8))
+                        .frame(width: 44, height: 53)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.shuffle ? "Aleatorio activado" : "Aleatorio")
+
+                Spacer(minLength: 0)
+                Button {
+                    PlaviaHaptics.play(.skipPrevious)
+                    player.previous()
+                } label: {
                     Image(systemName: "backward.fill")
                         .font(.system(size: 28, weight: .semibold))
                         .foregroundColor(.white)
@@ -398,16 +438,35 @@ struct PlayerView: View {
                 }
                 .buttonStyle(.plain)
                 PlayPauseMorphButton(isPlaying: player.isPlaying) {
+                    PlaviaHaptics.play(player.isPlaying ? .pause : .resume)
                     player.togglePlayPause()
                 }
-                Button { player.next() } label: {
+                Button {
+                    PlaviaHaptics.play(.skipNext)
+                    player.next()
+                } label: {
                     Image(systemName: "forward.fill")
                         .font(.system(size: 28, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 53, height: 53)
                 }
                 .buttonStyle(.plain)
-                Spacer()
+                Spacer(minLength: 0)
+                Button {
+                    switch player.repeatMode {
+                    case .off: PlaviaHaptics.play(.toggleOn)
+                    case .all: PlaviaHaptics.play(.select)
+                    case .one: PlaviaHaptics.play(.toggleOff)
+                    }
+                    player.cycleRepeatMode()
+                } label: {
+                    Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(player.repeatMode == .off ? Color.white.opacity(0.8) : theme.currentAccentColor)
+                        .frame(width: 44, height: 53)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.repeatMode.rawValue)
             }
             .padding(.horizontal, gutter)
             // Android Spacer(8.dp + controlSpread/2) tras el scrubber (spread 0 en layout base).
