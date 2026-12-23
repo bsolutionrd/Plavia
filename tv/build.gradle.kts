@@ -92,8 +92,8 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = 51
-        versionName = "1.15.0"
+        versionCode = 52
+        versionName = "1.15.1"
         val gitCommit = runCatching {
             ProcessBuilder("git", "rev-parse", "--short=8", "HEAD")
                 .directory(rootProject.projectDir)
