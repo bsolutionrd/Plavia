@@ -153,6 +153,25 @@
   .dl.pc{margin-top:18px}
   .pc-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
   .pc-btns .btn{margin-top:0;padding-top:18px}
+  .tv-downloader{
+    margin-top:18px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:16px;padding:18px;
+  }
+  .tv-downloader h4{margin:0 0 14px;font-size:16.5px;font-weight:800;line-height:1.35}
+  .tv-code-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .tv-code{
+    font-size:clamp(34px,9vw,44px);font-weight:900;letter-spacing:.14em;line-height:1;
+    background:linear-gradient(92deg,var(--red),var(--orange));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tv-copy{
+    appearance:none;cursor:pointer;font:inherit;font-size:14.5px;font-weight:800;
+    background:#fff;color:#000;border:0;border-radius:12px;padding:12px 16px;min-height:44px;
+  }
+  .tv-alt{margin:12px 0 0 !important;font-size:14.5px !important}
+  .tv-alt a{color:var(--orange);font-weight:800;text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+  .tv-steps{margin-top:14px}
+  .tv-steps li{font-size:14.5px}
 
   /* ---------- Update notice ---------- */
   .upd-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
@@ -355,6 +374,20 @@
           <a class="ghost" href="https://github.com/bsolutionrd/Plavia/releases/latest/download/PlaviaWear-prod-release.apk" target="_blank" rel="noopener">
             <svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg>
             <span data-i18n="download_wear_btn">Descargar para Wear OS (Galaxy Watch)</span></a>
+        </div>
+        <div class="btn">
+          <a class="ghost" href="https://github.com/bsolutionrd/Plavia/releases/download/v1.15.1/PlaviaTV-1.15.1-universal.apk" target="_blank" rel="noopener">
+            <svg viewbox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6l3.6-3.6 1.4 1.4-6 6-6-6L6.4 10 10 13.6V3h2ZM5 19h14v2H5v-2Z"></path></svg>
+            <span data-i18n="download_tv_btn">Descargar para Android TV / Google TV</span></a>
+        </div>
+        <div class="tv-downloader">
+          <h4 data-i18n="tv_downloader_title">¿En tu TV? Usa el código en Downloader</h4>
+          <div class="tv-code-row">
+            <span class="tv-code" id="tv-code">7059739</span>
+            <button type="button" class="tv-copy" id="tv-copy-btn" data-i18n="tv_copy_code">Copiar código</button>
+          </div>
+          <p class="tv-alt"><a href="https://aftv.news/7059739" target="_blank" rel="noopener">aftv.news/7059739</a></p>
+          <ol class="steps tv-steps" data-i18n-html="tv_downloader_steps"><li><span>Instala <b>«Downloader»</b> (de AFTVnews) desde la tienda de tu TV.</span></li><li><span>Ábrelo y escribe el código <b>7059739</b>.</span></li><li><span>Instala <b>Plavia TV</b>.</span></li></ol>
         </div>
       </article>
 
@@ -643,6 +676,10 @@
     "android_step3_html": "Open the file and install it. Updates notify you inside Plavia.",
     "download_android_btn": "Download for Android",
     "download_wear_btn": "Download for Wear OS (Galaxy Watch)",
+    "download_tv_btn": "Download for Android TV / Google TV",
+    "tv_downloader_title": "On your TV? Use the code in Downloader",
+    "tv_downloader_steps": "<li><span>Install <b>“Downloader”</b> (by AFTVnews) from your TV app store.</span></li><li><span>Open it and enter the code <b>7059739</b>.</span></li><li><span>Install <b>Plavia TV</b>.</span></li>",
+    "tv_copy_code": "Copy code",
     "ios_card_p": "The .IPA is in its own GitHub release, separate from Android. It is not in the App Store: install it by signing it with your usual sideload method.",
     "file_new": "New",
     "ios_release_label": "iOS release",
@@ -768,6 +805,10 @@
     "android_step3_html": "Abre el archivo e instala. Las actualizaciones te avisan dentro de Plavia.",
     "download_android_btn": "Descargar para Android",
     "download_wear_btn": "Descargar para Wear OS (Galaxy Watch)",
+    "download_tv_btn": "Descargar para Android TV / Google TV",
+    "tv_downloader_title": "¿En tu TV? Usa el código en Downloader",
+    "tv_downloader_steps": "<li><span>Instala <b>«Downloader»</b> (de AFTVnews) desde la tienda de tu TV.</span></li><li><span>Ábrelo y escribe el código <b>7059739</b>.</span></li><li><span>Instala <b>Plavia TV</b>.</span></li>",
+    "tv_copy_code": "Copiar código",
     "ios_card_p": "La .IPA va en su propia release de GitHub, separada de la de Android. No está en la App Store: se instala firmándola con tu método de sideload habitual.",
     "file_new": "Nuevo",
     "ios_release_label": "Release de iOS",
@@ -893,6 +934,10 @@
     "android_step3_html": "Abra o arquivo e instale. As atualizações avisam dentro do Plavia.",
     "download_android_btn": "Baixar para Android",
     "download_wear_btn": "Baixar para Wear OS (Galaxy Watch)",
+    "download_tv_btn": "Baixar para Android TV / Google TV",
+    "tv_downloader_title": "Na sua TV? Use o código no Downloader",
+    "tv_downloader_steps": "<li><span>Instale o <b>«Downloader»</b> (da AFTVnews) na loja da sua TV.</span></li><li><span>Abra-o e digite o código <b>7059739</b>.</span></li><li><span>Instale o <b>Plavia TV</b>.</span></li>",
+    "tv_copy_code": "Copiar código",
     "ios_card_p": "O .IPA fica em sua própria release do GitHub, separada da do Android. Não está na App Store: instale assinando com seu método habitual de sideload.",
     "file_new": "Novo",
     "ios_release_label": "Release do iOS",
@@ -1018,6 +1063,10 @@
     "android_step3_html": "Ouvrez le fichier et installez-le. Les mises à jour vous préviennent dans Plavia.",
     "download_android_btn": "Télécharger pour Android",
     "download_wear_btn": "Télécharger pour Wear OS (Galaxy Watch)",
+    "download_tv_btn": "Télécharger pour Android TV / Google TV",
+    "tv_downloader_title": "Sur votre TV ? Utilisez le code dans Downloader",
+    "tv_downloader_steps": "<li><span>Installez <b>« Downloader »</b> (par AFTVnews) depuis la boutique de votre TV.</span></li><li><span>Ouvrez-le et saisissez le code <b>7059739</b>.</span></li><li><span>Installez <b>Plavia TV</b>.</span></li>",
+    "tv_copy_code": "Copier le code",
     "ios_card_p": "L’.IPA se trouve dans sa propre release GitHub, séparée de celle d’Android. Il n’est pas dans l’App Store : installez-le en le signant avec votre méthode de sideload habituelle.",
     "file_new": "Nouveau",
     "ios_release_label": "Release iOS",
@@ -1137,6 +1186,35 @@
         .catch(function () { window.location.href = 'https://github.com/bsolutionrd/Plavia/releases'; });
     });
   });
+
+  // Copy the Downloader code for Plavia TV.
+  var tvCopyBtn = document.getElementById('tv-copy-btn');
+  if (tvCopyBtn) {
+    tvCopyBtn.addEventListener('click', function () {
+      var code = '7059739';
+      var done = function () {
+        var original = tvCopyBtn.textContent;
+        tvCopyBtn.textContent = '\u2713 ' + code;
+        setTimeout(function () { tvCopyBtn.textContent = original; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done).catch(function () { fallbackCopy(); });
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'absolute';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  }
 })();
 </script>
 </body>
