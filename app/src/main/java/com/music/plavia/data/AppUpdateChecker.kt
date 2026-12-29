@@ -86,6 +86,8 @@ object AppUpdateChecker {
     /** Newest first; how far back the TV app looks for the last release that shipped it. */
     private fun recentReleasesUrl(repo: String) = "${releasesUrl(repo)}?per_page=30"
     private const val TV_APK_PREFIX = "PlaviaTV-"
+    private val APK_ABIS = listOf("armeabi-v7a", "arm64-v8a", "x86_64", "x86", "armeabi")
+    private val VERSION_IN_APK_NAME = Regex("""^(\d+(?:\.\d+)*)""")
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -178,7 +180,7 @@ object AppUpdateChecker {
      * A release only carries the TV app when the TV app changed, so the latest
      * release says nothing about it. This takes the highest-versioned TV APK
      * among the recent releases instead, reading the version off the file's
-     * name (`BitChordTV-v1.11.apk`) rather than the release's tag, so an older
+     * name (`PlaviaTV-1.15.1-universal.apk`) rather than the release's tag, so an older
      * TV build attached to a newer release is not offered as that newer one.
      * Null when none of them has a TV APK for this device.
      */
@@ -193,10 +195,7 @@ object AppUpdateChecker {
             if (release["draft"]?.jsonPrimitive?.contentOrNull == "true") continue
             if (release["prerelease"]?.jsonPrimitive?.contentOrNull == "true") continue
             val asset = selectUpdateApk(release, supportedAbis, prefix) ?: continue
-            val version = asset.name.substring(prefix.length)
-                .dropLast(".apk".length)
-                .substringBefore('_')
-                .removePrefix("v")
+            val version = versionFromApkName(asset.name, prefix) ?: continue
             if (version.firstOrNull()?.isDigit() != true) continue
             if (best == null || isNewer(version, best.version)) {
                 best = Candidate(release, version, asset)
@@ -228,16 +227,18 @@ object AppUpdateChecker {
      * One release carries the phone app and the TV app, each as a universal
      * APK plus per-ABI splits:
      *
-     *     Plavia-v1.10.apk     Plavia-v1.10_arm64-v8a.apk     ...
-     *     BitChordTV-v1.10.apk BitChordTV-v1.10_arm64-v8a.apk   ...
+     *     Plavia-1.15.1-universal.apk     Plavia-1.15.1-arm64-v8a.apk
+     *     PlaviaTV-1.15.1-universal.apk   PlaviaTV-1.15.1-arm64-v8a.apk
+     *
+     * Older releases used an underscore before the ABI
+     * (`Plavia-v1.14.1_arm64-v8a.apk`). Both forms are accepted.
      *
      * so this app's APKs are the ones named with its own
      * [BuildConfig.UPDATE_APK_PREFIX] — "Plavia-" never matches a TV file,
-     * since the prefix ends at the hyphen. The universal build (no `_ABI`
-     * suffix) is taken first, as it installs anywhere; failing that, the split
-     * for this device's ABI. A release with neither leaves
-     * [UpdateInfo.apkUrl] null and the UI falls back to opening the releases
-     * page.
+     * since the prefix ends at the hyphen. The ABI split for this device is
+     * taken first; failing that, the universal build. A release with neither
+     * leaves [UpdateInfo.apkUrl] null and the UI falls back to opening the
+     * releases page.
      */
     /**
      * Pick this device's APK: its own ABI split first, then the universal file.
@@ -267,12 +268,37 @@ object AppUpdateChecker {
             .orEmpty()
 
         supportedAbis.forEach { abi ->
-            apks.firstOrNull { it.name.substringBeforeLast('.').endsWith("_$abi", ignoreCase = true) }
+            apks.firstOrNull { apkAbi(it.name)?.equals(abi, ignoreCase = true) == true }
                 ?.let { return it }
         }
-        return apks.firstOrNull { asset ->
-            asset.name.substringBeforeLast('.').substringAfter(prefix).none { it == '_' }
+        return apks.firstOrNull { apkAbi(it.name) == null }
+    }
+
+    /** ABI tagged on the file name with `_` or `-`, or null for a universal APK. */
+    internal fun apkAbi(name: String): String? {
+        val base = name.substringBeforeLast('.')
+        for (abi in APK_ABIS) {
+            if (base.endsWith("_$abi", ignoreCase = true) || base.endsWith("-$abi", ignoreCase = true)) {
+                return abi
+            }
         }
+        return null
+    }
+
+    /**
+     * Version encoded in a release APK name: `PlaviaTV-1.15.1-arm64-v8a.apk`
+     * and `PlaviaTV-v1.15.1_arm64-v8a.apk` both yield `1.15.1`.
+     */
+    internal fun versionFromApkName(name: String, prefix: String): String? {
+        if (!name.startsWith(prefix, ignoreCase = true) || !name.endsWith(".apk", ignoreCase = true)) {
+            return null
+        }
+        var rest = name.substring(prefix.length)
+        if (rest.endsWith(".apk", ignoreCase = true)) rest = rest.dropLast(4)
+        if (rest.startsWith("v", ignoreCase = true) && rest.getOrNull(1)?.isDigit() == true) {
+            rest = rest.substring(1)
+        }
+        return VERSION_IN_APK_NAME.find(rest)?.groupValues?.get(1)
     }
 
     /**
